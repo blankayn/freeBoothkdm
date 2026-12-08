@@ -105,6 +105,26 @@ export function measureStrip(style: StripStyle, width: number): StripMetrics {
  * preview and the full-resolution export are the same drawing at two scales —
  * there is no separate export layout to keep in sync.
  */
+/**
+ * Which roll slot a cell prints.
+ *
+ * Cell and slot are the same number while a layout has a cell per shot, and
+ * for those this hands back `cell` untouched. The single card does not: one
+ * cell is the target of every slot, so it prints the last one filled -- four
+ * shots become four takes of the same card and the final one wins.
+ *
+ * Only the last cell absorbs the surplus, which is the same placement the
+ * booth's own preview uses for a slot past the end of the grid. Truthiness is
+ * all this needs of the array, so it works on decoded photos and on the raw
+ * roll alike.
+ */
+export function slotForCell(filled: readonly unknown[], cell: number, cellCount: number): number {
+  if (filled.length <= cellCount || cell < cellCount - 1) return cell;
+  let slot = cell;
+  for (let i = cell; i < filled.length; i++) if (filled[i]) slot = i;
+  return slot;
+}
+
 export function renderStrip(
   ctx: CanvasRenderingContext2D,
   input: StripRenderInput,
@@ -143,7 +163,11 @@ export function renderStrip(
 
   // Photos
   const photoRadius = style.photoRadius * width;
-  for (let i = 0; i < m.cols * m.rows; i++) {
+  const cellCount = m.cols * m.rows;
+  for (let i = 0; i < cellCount; i++) {
+    // The shot this cell shows. Both halves of a duo cell resolve from the
+    // same slot, or one face would come from a different take than the other.
+    const slot = slotForCell(photos, i, cellCount);
     const col = i % m.cols;
     const row = Math.floor(i / m.cols);
     const cellX = m.pad + col * (m.cellW + m.pad);
@@ -177,7 +201,7 @@ export function renderStrip(
       // be empty without disturbing the other, so one dropped exchange never
       // blanks the whole cell.
       const halfW = m.photoW / 2;
-      const photo = photos[i];
+      const photo = photos[slot];
       if (photo) {
         drawCover(ctx, photo, x, y, halfW, m.photoH);
       } else {
@@ -188,7 +212,7 @@ export function renderStrip(
             : withAlpha(ink, 0.08);
         ctx.fillRect(x, y, halfW, m.photoH);
       }
-      const partner = partnerPhotos?.[i] ?? null;
+      const partner = partnerPhotos?.[slot] ?? null;
       if (partner) {
         drawCover(ctx, partner, x + halfW, y, halfW, m.photoH);
       } else {
@@ -200,7 +224,7 @@ export function renderStrip(
         ctx.fillRect(x + halfW, y, halfW, m.photoH);
       }
     } else {
-      const photo = photos[i];
+      const photo = photos[slot];
       if (photo) {
         drawCover(ctx, photo, x, y, m.photoW, m.photoH);
       } else {

@@ -90,8 +90,10 @@ export const STRIP_LAYOUTS: StripLayout[] = [
      * one column and one row is the whole difference, and the card lands at
      * full strip width instead of a quarter of it.
      *
-     * The booth always takes four shots (SHOT_COUNT), and the grid draws one
-     * cell per slot, so this prints the first and leaves the rest on the roll.
+     * The booth always takes four shots (SHOT_COUNT) whatever the layout. With
+     * one cell they become four takes of the same card: every slot lands here
+     * and the card prints the last one filled, so the final take is the one
+     * that counts. See slotForCell in StripRenderer.
      */
     id: 'card-solo',
     label: 'One card',

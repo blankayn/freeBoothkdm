@@ -61,16 +61,23 @@ export function layoutStripPreview(input: StripPreviewInput): StripPreviewLayout
   const height = unit.height * scale;
 
   /*
-   * A layout can hold fewer cells than the roll has slots -- the single card
-   * is one cell against four shots. Extra slots map onto the last cell, so the
-   * shot reframes inside the card window instead of being laid out on rows
-   * that do not exist and drawn past the bottom of the strip.
+   * One cell per rect, not one per slot. A layout can hold fewer cells than
+   * the roll has slots -- the single card is one cell against four shots --
+   * and emitting a cell per slot put three of them on rows the strip does not
+   * have. Worse, they shared the card's rect, and the empty-slot wash the
+   * caller paints for each one stacked on top of the live camera.
+   *
+   * The surplus lands on the last cell, which therefore shows the shot in
+   * progress while the roll fills and the final take once it is complete --
+   * the same rule the renderer prints by, so preview and print agree.
    */
   const capacity = Math.max(1, unit.cols * unit.rows);
+  const count = Math.min(slots, capacity);
 
   const cells: StripPreviewCell[] = [];
-  for (let i = 0; i < slots; i++) {
-    const cell = Math.min(i, capacity - 1);
+  for (let cell = 0; cell < count; cell++) {
+    const absorbs = slots > count && cell === count - 1;
+    const slot = absorbs ? Math.min(filledCount, slots - 1) : cell;
     const col = cell % unit.cols;
     const row = Math.floor(cell / unit.cols);
     cells.push({
@@ -78,8 +85,8 @@ export function layoutStripPreview(input: StripPreviewInput): StripPreviewLayout
       y: (unit.pad + row * (unit.cardH + unit.pad) + unit.inset + unit.header) * scale,
       w: unit.photoW * scale,
       h: unit.photoH * scale,
-      slot: i,
-      isLive: i === filledCount,
+      slot,
+      isLive: filledCount < slots && slot === filledCount,
     });
   }
 

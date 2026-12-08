@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { CapturedPhoto, StripStyle } from '../../types/photobooth';
-import { measureStrip, renderStrip } from '../../lib/export/StripRenderer';
+import { measureStrip, renderStrip, slotForCell } from '../../lib/export/StripRenderer';
 import { useDecodedPhotos } from '../editor/useDecodedPhotos';
 
 interface BoothStripProps {
@@ -120,7 +120,14 @@ export function BoothStrip({ photos, style, activeIndex, onSelect }: BoothStripP
       const x = m.pad + col * (m.cellW + m.pad);
       const y = m.pad + row * (m.cardH + m.pad);
       if (px >= x && px <= x + m.cellW && py >= y && py <= y + m.cardH) {
-        if (photos[i]) onSelect(i);
+        /*
+         * Retake the shot this cell is SHOWING, not the one whose index
+         * matches it. On a single-card layout every slot lands on cell 0 and
+         * the newest take is the one on screen -- tapping the picture you can
+         * see has to reshoot that, not silently discard slot 0.
+         */
+        const slot = slotForCell(photos, i, m.cols * m.rows);
+        if (photos[slot]) onSelect(slot);
         return;
       }
     }
