@@ -52,9 +52,12 @@ export function BoothStrip({ photos, style, activeIndex, onSelect }: BoothStripP
 
     // Ring the slot the next shot lands in. Drawn on top of the finished strip
     // rather than baked into it, so nothing here can leak into an export.
-    if (activeIndex >= 0 && activeIndex < m.cols * m.rows) {
-      const col = activeIndex % m.cols;
-      const row = Math.floor(activeIndex / m.cols);
+    if (activeIndex >= 0) {
+      // Same clamp the camera preview uses: a roll slot past the last cell
+      // rings that cell rather than nothing at all.
+      const cell = Math.min(activeIndex, m.cols * m.rows - 1);
+      const col = cell % m.cols;
+      const row = Math.floor(cell / m.cols);
       const x = m.pad + col * (m.cellW + m.pad);
       const y = m.pad + row * (m.cardH + m.pad);
       ctx.save();

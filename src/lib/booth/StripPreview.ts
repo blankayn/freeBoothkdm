@@ -60,10 +60,19 @@ export function layoutStripPreview(input: StripPreviewInput): StripPreviewLayout
   const width = unit.width * scale;
   const height = unit.height * scale;
 
+  /*
+   * A layout can hold fewer cells than the roll has slots -- the single card
+   * is one cell against four shots. Extra slots map onto the last cell, so the
+   * shot reframes inside the card window instead of being laid out on rows
+   * that do not exist and drawn past the bottom of the strip.
+   */
+  const capacity = Math.max(1, unit.cols * unit.rows);
+
   const cells: StripPreviewCell[] = [];
   for (let i = 0; i < slots; i++) {
-    const col = i % unit.cols;
-    const row = Math.floor(i / unit.cols);
+    const cell = Math.min(i, capacity - 1);
+    const col = cell % unit.cols;
+    const row = Math.floor(cell / unit.cols);
     cells.push({
       x: (unit.pad + col * (unit.cellW + unit.pad) + unit.inset) * scale,
       y: (unit.pad + row * (unit.cardH + unit.pad) + unit.inset + unit.header) * scale,

@@ -83,6 +83,27 @@ export const STRIP_LAYOUTS: StripLayout[] = [
     perCellFooter: 0.54,
     cellChrome: 'card',
   },
+  {
+    /*
+     * The same card on its own rather than four to a sheet. Every proportion
+     * is the sheet's -- 5:7 cell, name band over the art, box beneath -- so
+     * one column and one row is the whole difference, and the card lands at
+     * full strip width instead of a quarter of it.
+     *
+     * The booth always takes four shots (SHOT_COUNT), and the grid draws one
+     * cell per slot, so this prints the first and leaves the rest on the roll.
+     */
+    id: 'card-solo',
+    label: 'One card',
+    blurb: 'A single card, full size.',
+    columns: 1,
+    rows: 1,
+    cellAspect: 1.2,
+    footerScale: 2.4,
+    perCellHeader: 0.2,
+    perCellFooter: 0.54,
+    cellChrome: 'card',
+  },
 ];
 
 export const LAYOUT_BY_ID: Record<StripLayoutId, StripLayout> = STRIP_LAYOUTS.reduce(
@@ -95,7 +116,7 @@ export const LAYOUT_BY_ID: Record<StripLayoutId, StripLayout> = STRIP_LAYOUTS.re
 
 /** Cycle layouts; the OPEN_PALM gesture walks this order on both screens. */
 export function nextStripLayout(current: StripLayoutId): StripLayoutId {
-  const order: StripLayoutId[] = ['classic', 'grid', 'polaroid', 'minimal', 'card'];
+  const order: StripLayoutId[] = ['classic', 'grid', 'polaroid', 'minimal', 'card', 'card-solo'];
   const i = order.indexOf(current);
   return order[(i + 1) % order.length] ?? 'classic';
 }

@@ -47,7 +47,8 @@ export interface CapturedPhoto {
   takenAt: number;
 }
 
-export type StripLayoutId = 'classic' | 'grid' | 'polaroid' | 'minimal' | 'duo' | 'card';
+export type StripLayoutId =
+  'classic' | 'grid' | 'polaroid' | 'minimal' | 'duo' | 'card' | 'card-solo';
 
 export type StripSizeId = 'sm' | 'md' | 'lg' | 'xl';
 

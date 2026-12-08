@@ -96,6 +96,26 @@
   border: 0;
 }
 
+/*
+ * Pinned rather than auto-filled: the rule below has to know where the last
+ * tile lands, and three columns fit every width this panel is given.
+ */
+.chooser__panel .panel__group {
+  grid-template-columns: repeat(3, 1fr);
+}
+
+/*
+ * Seven layouts leave the last one alone on its row. Spanning it reads as a
+ * deliberate wide tile instead of something that did not fit. The nth-child
+ * guard means an eighth layout, which would fill the row, switches this off.
+ */
+.chooser__panel .layout-card:last-child:nth-child(3n + 1) {
+  flex-direction: row;
+  justify-content: center;
+  gap: 12px;
+  grid-column: 1 / -1;
+}
+
 /* Eight themes wrapped 7 + 1 against the panel. Four to a row always reads
    as a grid, at any width this panel is given. */
 .chooser__panel .swatches {
