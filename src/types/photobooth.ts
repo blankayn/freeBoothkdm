@@ -47,7 +47,7 @@ export interface CapturedPhoto {
   takenAt: number;
 }
 
-export type StripLayoutId = 'classic' | 'grid' | 'polaroid' | 'minimal' | 'duo';
+export type StripLayoutId = 'classic' | 'grid' | 'polaroid' | 'minimal' | 'duo' | 'card';
 
 export type StripSizeId = 'sm' | 'md' | 'lg' | 'xl';
 
@@ -84,8 +84,20 @@ export interface StripLayout {
   footerScale: number;
   /** Polaroid-style asymmetric padding under each cell. */
   perCellFooter?: number;
+  /**
+   * Room reserved above each photo, as a share of photo height. A trading card
+   * needs a name band over the art the way a polaroid needs a chin under it.
+   */
+  perCellHeader?: number;
   /** Duo layouts: each cell holds two faces side by side. */
   cellSlots?: 1 | 2;
+  /**
+   * Extra decoration drawn around each cell. The grid engine only knows about
+   * rectangles, so a layout that wants furniture inside the cell -- a trading
+   * card's stock, keyline and nameplate -- names it here and the renderer
+   * draws it around the photo it was going to draw anyway.
+   */
+  cellChrome?: 'card';
 }
 
 export type TextAlign = 'left' | 'center' | 'right';
@@ -121,6 +133,12 @@ export interface StripStyle {
   title: string;
   caption: string;
   accent: string;
+  /**
+   * Card layouts: the attack name printed on every card. Optional because
+   * strips saved before cards existed have no value for it; the renderer and
+   * the control both fall back to DEFAULT_CARD_SKILL.
+   */
+  cardSkill?: string;
 }
 
 export interface StripDocument {

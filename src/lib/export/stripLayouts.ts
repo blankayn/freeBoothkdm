@@ -1,4 +1,11 @@
-import type { StripLayout, StripLayoutId, StripStyle, StripSize, StripSizeId, StripTheme } from '../../types/photobooth';
+import type {
+  StripLayout,
+  StripLayoutId,
+  StripStyle,
+  StripSize,
+  StripSizeId,
+  StripTheme,
+} from '../../types/photobooth';
 
 export const STRIP_LAYOUTS: StripLayout[] = [
   /*
@@ -55,6 +62,27 @@ export const STRIP_LAYOUTS: StripLayout[] = [
     // The couple layout: each cell is a 2-slot pair, my face left, partner right.
     cellSlots: 2,
   },
+  {
+    /*
+     * An uncut sheet of four trading cards, two by two.
+     *
+     * The proportions are the real thing: a standard card trims to 2.5 x 3.5in,
+     * so each cell is 5:7. The art window is slightly landscape the way a real
+     * card's illustration is, and working back from 5:7 leaves the rest to the
+     * chrome -- a name band over the art, and under it a box deep enough for
+     * the attack row, the effect line and the fine print.
+     */
+    id: 'card',
+    label: 'Cards',
+    blurb: 'Four trading cards, one uncut sheet.',
+    columns: 2,
+    rows: 2,
+    cellAspect: 1.2,
+    footerScale: 2.4,
+    perCellHeader: 0.2,
+    perCellFooter: 0.54,
+    cellChrome: 'card',
+  },
 ];
 
 export const LAYOUT_BY_ID: Record<StripLayoutId, StripLayout> = STRIP_LAYOUTS.reduce(
@@ -67,24 +95,56 @@ export const LAYOUT_BY_ID: Record<StripLayoutId, StripLayout> = STRIP_LAYOUTS.re
 
 /** Cycle layouts; the OPEN_PALM gesture walks this order on both screens. */
 export function nextStripLayout(current: StripLayoutId): StripLayoutId {
-  const order: StripLayoutId[] = ['classic', 'grid', 'polaroid', 'minimal'];
+  const order: StripLayoutId[] = ['classic', 'grid', 'polaroid', 'minimal', 'card'];
   const i = order.indexOf(current);
   return order[(i + 1) % order.length] ?? 'classic';
 }
 
-export const STRIP_BACKGROUNDS: { id: string; label: string; color: string; alt: string | null; frame: string; ink: string }[] = [
+export const STRIP_BACKGROUNDS: {
+  id: string;
+  label: string;
+  color: string;
+  alt: string | null;
+  frame: string;
+  ink: string;
+}[] = [
   { id: 'ink', label: 'Ink', color: '#16151A', alt: null, frame: '#16151A', ink: '#FBF7F2' },
   { id: 'paper', label: 'Paper', color: '#FBF7F2', alt: null, frame: '#FBF7F2', ink: '#16151A' },
-  { id: 'blush', label: 'Blush', color: '#FFE3EA', alt: '#FFC8D8', frame: '#FFE3EA', ink: '#7A2540' },
-  { id: 'butter', label: 'Butter', color: '#FFF3C9', alt: '#FFE08A', frame: '#FFF3C9', ink: '#6B4A00' },
+  {
+    id: 'blush',
+    label: 'Blush',
+    color: '#FFE3EA',
+    alt: '#FFC8D8',
+    frame: '#FFE3EA',
+    ink: '#7A2540',
+  },
+  {
+    id: 'butter',
+    label: 'Butter',
+    color: '#FFF3C9',
+    alt: '#FFE08A',
+    frame: '#FFF3C9',
+    ink: '#6B4A00',
+  },
   { id: 'mint', label: 'Mint', color: '#DDF6EA', alt: '#B4E8D0', frame: '#DDF6EA', ink: '#12503B' },
   { id: 'sky', label: 'Sky', color: '#DCEBFF', alt: '#B8D4FF', frame: '#DCEBFF', ink: '#123A72' },
-  { id: 'violet', label: 'Violet', color: '#E9E1FF', alt: '#C9B6FF', frame: '#E9E1FF', ink: '#3B2170' },
+  {
+    id: 'violet',
+    label: 'Violet',
+    color: '#E9E1FF',
+    alt: '#C9B6FF',
+    frame: '#E9E1FF',
+    ink: '#3B2170',
+  },
   { id: 'lime', label: 'Lime', color: '#EAFFC4', alt: '#C8FF4D', frame: '#EAFFC4', ink: '#33500A' },
 ];
 
 export const STRIP_FONTS: { id: string; label: string; stack: string }[] = [
-  { id: 'display', label: 'Display', stack: '"Bricolage Grotesque", "Inter", system-ui, sans-serif' },
+  {
+    id: 'display',
+    label: 'Display',
+    stack: '"Bricolage Grotesque", "Inter", system-ui, sans-serif',
+  },
   { id: 'sans', label: 'Sans', stack: '"Inter", system-ui, -apple-system, sans-serif' },
   { id: 'hand', label: 'Handwriting', stack: '"Caveat", "Bradley Hand", cursive' },
   { id: 'serif', label: 'Serif', stack: 'Georgia, "Times New Roman", serif' },
@@ -109,14 +169,70 @@ export const STRIP_SIZE_BY_ID: Record<StripSizeId, StripSize> = STRIP_SIZES.redu
 export const DEFAULT_STRIP_SIZE: StripSizeId = 'md';
 
 export const STRIP_THEMES: StripTheme[] = [
-  { id: 'midnight', label: 'Midnight', background: '#16151A', backgroundAlt: null, accent: '#FF3B6B', frameColor: '#16151A' },
-  { id: 'paper', label: 'Paper', background: '#FBF7F2', backgroundAlt: null, accent: '#16151A', frameColor: '#FBF7F2' },
-  { id: 'blush', label: 'Blush', background: '#FFE3EA', backgroundAlt: '#FFC8D8', accent: '#FF3B6B', frameColor: '#FFE3EA' },
-  { id: 'butter', label: 'Butter', background: '#FFF3C9', backgroundAlt: '#FFE08A', accent: '#C8A600', frameColor: '#FFF3C9' },
-  { id: 'mint', label: 'Mint', background: '#DDF6EA', backgroundAlt: '#B4E8D0', accent: '#0EA76D', frameColor: '#DDF6EA' },
-  { id: 'sky', label: 'Sky', background: '#DCEBFF', backgroundAlt: '#B8D4FF', accent: '#3B82F6', frameColor: '#DCEBFF' },
-  { id: 'violet', label: 'Violet', background: '#E9E1FF', backgroundAlt: '#C9B6FF', accent: '#8B5CF6', frameColor: '#E9E1FF' },
-  { id: 'lime', label: 'Lime', background: '#EAFFC4', backgroundAlt: '#C8FF4D', accent: '#65A30D', frameColor: '#EAFFC4' },
+  {
+    id: 'midnight',
+    label: 'Midnight',
+    background: '#16151A',
+    backgroundAlt: null,
+    accent: '#FF3B6B',
+    frameColor: '#16151A',
+  },
+  {
+    id: 'paper',
+    label: 'Paper',
+    background: '#FBF7F2',
+    backgroundAlt: null,
+    accent: '#16151A',
+    frameColor: '#FBF7F2',
+  },
+  {
+    id: 'blush',
+    label: 'Blush',
+    background: '#FFE3EA',
+    backgroundAlt: '#FFC8D8',
+    accent: '#FF3B6B',
+    frameColor: '#FFE3EA',
+  },
+  {
+    id: 'butter',
+    label: 'Butter',
+    background: '#FFF3C9',
+    backgroundAlt: '#FFE08A',
+    accent: '#C8A600',
+    frameColor: '#FFF3C9',
+  },
+  {
+    id: 'mint',
+    label: 'Mint',
+    background: '#DDF6EA',
+    backgroundAlt: '#B4E8D0',
+    accent: '#0EA76D',
+    frameColor: '#DDF6EA',
+  },
+  {
+    id: 'sky',
+    label: 'Sky',
+    background: '#DCEBFF',
+    backgroundAlt: '#B8D4FF',
+    accent: '#3B82F6',
+    frameColor: '#DCEBFF',
+  },
+  {
+    id: 'violet',
+    label: 'Violet',
+    background: '#E9E1FF',
+    backgroundAlt: '#C9B6FF',
+    accent: '#8B5CF6',
+    frameColor: '#E9E1FF',
+  },
+  {
+    id: 'lime',
+    label: 'Lime',
+    background: '#EAFFC4',
+    backgroundAlt: '#C8FF4D',
+    accent: '#65A30D',
+    frameColor: '#EAFFC4',
+  },
 ];
 
 export const THEME_BY_ID: Record<string, StripTheme> = STRIP_THEMES.reduce(
@@ -126,6 +242,9 @@ export const THEME_BY_ID: Record<string, StripTheme> = STRIP_THEMES.reduce(
   },
   {} as Record<string, StripTheme>,
 );
+
+/** The attack name a card prints when the user has not chosen one. */
+export const DEFAULT_CARD_SKILL = 'Shutter Flash';
 
 export const DEFAULT_STRIP_STYLE: StripStyle = {
   layout: 'classic',
@@ -141,4 +260,5 @@ export const DEFAULT_STRIP_STYLE: StripStyle = {
   title: 'MAKE A MOMENT',
   caption: '',
   accent: '#FF3B6B',
+  cardSkill: DEFAULT_CARD_SKILL,
 };

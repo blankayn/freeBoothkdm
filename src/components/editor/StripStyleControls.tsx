@@ -1,5 +1,7 @@
 import type { StripLayoutId, StripSizeId, StripStyle } from '../../types/photobooth';
 import {
+  DEFAULT_CARD_SKILL,
+  LAYOUT_BY_ID,
   STRIP_BACKGROUNDS,
   STRIP_LAYOUTS,
   STRIP_SIZES,
@@ -76,42 +78,83 @@ export function SizeControls({
   );
 }
 
+/**
+ * The thumbnail on each layout button, derived from the layout record rather
+ * than hardcoded per id -- so a layout added to STRIP_LAYOUTS gets a correct
+ * glyph without this switch having to learn about it.
+ */
 function LayoutGlyph({ id }: { id: StripLayoutId }) {
-  const cells =
-    id === 'grid'
-      ? [
-          [0, 0],
-          [1, 0],
-          [0, 1],
-          [1, 1],
-        ]
-      : [
-          [0, 0],
-          [0, 1],
-          [0, 2],
-          [0, 3],
-        ];
-  const cols = id === 'grid' ? 2 : 1;
-  const rows = id === 'grid' ? 2 : 4;
+  const layout = LAYOUT_BY_ID[id];
+  const cols = layout.columns;
+  const rows = layout.rows;
   const gap = id === 'minimal' ? 1.5 : 3;
   const cellW = (34 - gap * (cols + 1)) / cols;
-  const chin = id === 'polaroid' ? 3 : 0;
-  const cellH = (46 - gap * (rows + 1) - chin * rows) / rows;
+  // The chin and the name band are shares of photo height, same as the renderer
+  // reads them -- so the glyph shows a card's band on top, not just its chin.
+  const photoH = cellW / layout.cellAspect;
+  const chin = layout.perCellFooter ? photoH * layout.perCellFooter : 0;
+  const band = layout.perCellHeader ? photoH * layout.perCellHeader : 0;
+  const cellH = (46 - gap * (rows + 1) - (chin + band) * rows) / rows;
+  const cells = Array.from({ length: cols * rows }, (_, i) => [i % cols, Math.floor(i / cols)]);
+  const split = layout.cellSlots === 2;
 
   return (
     <svg viewBox="0 0 34 52" className="layout-card__glyph" aria-hidden>
       <rect x="0" y="0" width="34" height="52" rx="3" className="layout-card__bg" />
-      {cells.map(([c, r], i) => (
-        <rect
-          key={i}
-          x={gap + c * (cellW + gap)}
-          y={gap + r * (cellH + chin + gap)}
-          width={cellW}
-          height={cellH}
-          rx="1.5"
-          className="layout-card__cell"
-        />
-      ))}
+      {cells.map(([c, r], i) => {
+        const x = gap + c * (cellW + gap);
+        const cardTop = gap + r * (cellH + chin + band + gap);
+        const y = cardTop + band;
+        if (split) {
+          const half = (cellW - 1) / 2;
+          return (
+            <g key={i}>
+              <rect
+                x={x}
+                y={y}
+                width={half}
+                height={cellH}
+                rx="1.5"
+                className="layout-card__cell"
+              />
+              <rect
+                x={x + half + 1}
+                y={y}
+                width={half}
+                height={cellH}
+                rx="1.5"
+                className="layout-card__cell"
+              />
+            </g>
+          );
+        }
+        return (
+          <g key={i}>
+            {/* A card names itself above the art and signs itself below it. */}
+            {layout.cellChrome === 'card' ? (
+              <rect
+                x={x}
+                y={cardTop}
+                width={cellW}
+                height={Math.max(1, band * 0.78)}
+                rx="0.6"
+                className="layout-card__mark"
+              />
+            ) : null}
+            <rect x={x} y={y} width={cellW} height={cellH} rx="1.5" className="layout-card__cell" />
+            {layout.cellChrome === 'card' ? (
+              <rect
+                x={x + 1}
+                y={y + cellH + chin * 0.22}
+                width={cellW - 2}
+                height={Math.max(1, chin * 0.46)}
+                rx="0.6"
+                className="layout-card__mark"
+              />
+            ) : null}
+          </g>
+        );
+      })}
       {id !== 'minimal' ? <circle cx="17" cy="48" r="1.6" className="layout-card__mark" /> : null}
     </svg>
   );
@@ -365,6 +408,26 @@ export function StyleControls({ style, onChange }: StyleControlsProps) {
           onChange={(v) => onChange({ showDate: v })}
         />
       </fieldset>
+
+      {/* Only the card layout prints an attack, so only it asks for one. */}
+      {style.layout === 'card' ? (
+        <fieldset className="panel__field">
+          <legend>Card</legend>
+          <p className="panel__hint">
+            The attack printed on all four cards. The caption above becomes its effect line.
+          </p>
+          <label className="panel__input">
+            <span>Skill name</span>
+            <input
+              type="text"
+              value={style.cardSkill ?? ''}
+              maxLength={24}
+              placeholder={DEFAULT_CARD_SKILL}
+              onChange={(e) => onChange({ cardSkill: e.target.value })}
+            />
+          </label>
+        </fieldset>
+      ) : null}
     </div>
   );
 }

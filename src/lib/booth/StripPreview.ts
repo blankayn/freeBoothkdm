@@ -66,7 +66,7 @@ export function layoutStripPreview(input: StripPreviewInput): StripPreviewLayout
     const row = Math.floor(i / unit.cols);
     cells.push({
       x: (unit.pad + col * (unit.cellW + unit.pad) + unit.inset) * scale,
-      y: (unit.pad + row * (unit.cardH + unit.pad) + unit.inset) * scale,
+      y: (unit.pad + row * (unit.cardH + unit.pad) + unit.inset + unit.header) * scale,
       w: unit.photoW * scale,
       h: unit.photoH * scale,
       slot: i,
