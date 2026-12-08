@@ -51,10 +51,19 @@ export function RoomJoin({ onDone, onCancel }: { onDone: () => void; onCancel: (
     return (
       <div className="room-join">
         <p className="room-join__title">Share this code</p>
-        <p className="room-join__code" aria-label={`Room code ${hostRoom}`}>
-          {hostRoom}
+        {/*
+         * The code is spelled out for screen readers rather than labelled:
+         * `paragraph` is one of the roles ARIA prohibits naming on, so an
+         * aria-label here is dropped. Read as one word a five-letter code is
+         * useless to copy down; one letter at a time is the point of it.
+         */}
+        <p className="room-join__code">
+          <span aria-hidden="true">{hostRoom}</span>
+          <span className="sr-only">Room code: {(hostRoom ?? '').split('').join(' ')}</span>
         </p>
-        <p className="room-join__hint">
+        {/* Polite, so the partner arriving is announced without cutting off
+         * whatever is being read -- this text is the only sign it happened. */}
+        <p className="room-join__hint" aria-live="polite">
           {partner === 'live'
             ? 'Partner connected — entering the booth…'
             : 'Waiting for your partner…'}
