@@ -117,7 +117,16 @@ export function renderStrip(
   const duo = layout.cellSlots === 2;
   const card = layout.cellChrome === 'card';
 
-  ctx.setTransform(1, 0, 0, 1, 0, 0);
+  /*
+   * Draw in the caller's coordinate space; do NOT reset the transform here.
+   * Both on-screen callers size their canvas to width * devicePixelRatio and
+   * set a matching scale before calling in. Resetting it dropped them back to
+   * 1:1, so on any HiDPI display the strip was drawn into the top-left corner
+   * of a bitmap twice its size -- and whatever the caller drew on top
+   * afterwards (the booth's active-slot ring, the editor's selection outline)
+   * landed at the wrong scale too. The exporter draws 1:1 and sets no
+   * transform, so clearing in these units is right for it as well.
+   */
   ctx.clearRect(0, 0, m.width, m.height);
 
   // Background
