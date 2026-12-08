@@ -52,8 +52,6 @@ export function SizeControls({
         <div className="size-grid" role="radiogroup" aria-label="Strip size">
           {STRIP_SIZES.map((option) => {
             const selected = option.id === size;
-            // Visual bar scaled to width relative to XL (2400)
-            const barWidth = 18 + (option.width / 2400) * 28;
             return (
               <button
                 key={option.id}
@@ -63,9 +61,11 @@ export function SizeControls({
                 className={`size-card ${selected ? 'is-selected' : ''}`}
                 onClick={() => onChange(option.id)}
               >
-                <span className="size-card__bar" style={{ width: barWidth }} aria-hidden>
-                  <span className="size-card__bar-fill" />
-                </span>
+                {/*
+                 * No glyph here. The bar this used to draw spanned 24px to
+                 * 36px across the four options -- a difference nobody can
+                 * read, decorating a choice the pixel count already states.
+                 */}
                 <span className="size-card__name">{option.label}</span>
                 <span className="size-card__hint">{option.hint}</span>
                 <span className="size-card__blurb">{option.blurb}</span>

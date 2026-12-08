@@ -6,10 +6,7 @@ import { measureStrip, renderStrip } from '../../lib/export/StripRenderer';
 import { geometry, stickerRenderer } from '../../lib/stickers/StickerRenderer';
 import { clamp } from '../../lib/utils/math';
 
-export type StripSelection =
-  | { kind: 'sticker'; id: string }
-  | { kind: 'text'; id: string }
-  | null;
+export type StripSelection = { kind: 'sticker'; id: string } | { kind: 'text'; id: string } | null;
 
 interface PhotoStripPreviewProps {
   photos: (HTMLImageElement | null)[];
@@ -76,7 +73,25 @@ export function PhotoStripPreview({
 
     const cssWidth = wrap.clientWidth;
     if (cssWidth < 8) return;
-    const metrics = measureStrip(style, cssWidth);
+
+    /*
+     * Fit the box in both directions, not just across. A classic strip is
+     * nearly five times as tall as it is wide, so sizing on width alone
+     * overflows any stage shorter than that -- and a stage that centres its
+     * content splits the overflow top and bottom, putting the first frame
+     * off-screen with no way to scroll to it.
+     *
+     * Strip geometry is linear in width, so the height cap is arithmetic:
+     * shrink the render width by however much the measured height overshoots.
+     * Where the wrapper has no height of its own it hugs the canvas, which
+     * makes the cap resolve to cssWidth and this a no-op.
+     */
+    const natural = measureStrip(style, cssWidth);
+    const roomY = wrap.clientHeight;
+    const metrics =
+      roomY > 8 && natural.height > roomY
+        ? measureStrip(style, (cssWidth * roomY) / natural.height)
+        : natural;
     const dpr = Math.min(window.devicePixelRatio || 1, 2.5);
 
     const pixelWidth = Math.round(metrics.width * dpr);

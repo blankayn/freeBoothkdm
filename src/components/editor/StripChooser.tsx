@@ -73,41 +73,45 @@ export function StripChooser({ onStart, onBack }: StripChooserProps) {
           />
         </div>
 
-        <div className="chooser__panel">
-          <div className="chooser__intro">
-            <h1>Pick your strip</h1>
-            <p>
-              Choose the shape first and the booth will frame every shot to match. You can still
-              fine-tune the details after.
-            </p>
+        {/* Panel and action bar are one column: on desktop the button belongs
+            to the controls it commits, not to the full width of the screen. */}
+        <div className="chooser__side">
+          <div className="chooser__panel">
+            <div className="chooser__intro">
+              <h1>Pick your strip</h1>
+              <p>
+                Choose the shape first and the booth will frame every shot to match. You can still
+                fine-tune the details after.
+              </p>
+            </div>
+
+            <section className="chooser__section">
+              <h2 className="chooser__heading">Layout</h2>
+              <LayoutControls layout={style.layout} onChange={setStripLayout} />
+              <p className="chooser__note">{cropNote}</p>
+            </section>
+
+            <section className="chooser__section">
+              <h2 className="chooser__heading">Look</h2>
+              <div className="panel">
+                <ThemeControls style={style} onChange={setStripStyle} hint="" />
+              </div>
+            </section>
+
+            <section className="chooser__section">
+              <h2 className="chooser__heading">Size</h2>
+              <SizeControls size={size} onChange={setStripSize} />
+            </section>
           </div>
 
-          <section className="chooser__section">
-            <h2 className="chooser__heading">Layout</h2>
-            <LayoutControls layout={style.layout} onChange={setStripLayout} />
-            <p className="chooser__note">{cropNote}</p>
-          </section>
-
-          <section className="chooser__section">
-            <h2 className="chooser__heading">Look</h2>
-            <div className="panel">
-              <ThemeControls style={style} onChange={setStripStyle} hint="" />
-            </div>
-          </section>
-
-          <section className="chooser__section">
-            <h2 className="chooser__heading">Size</h2>
-            <SizeControls size={size} onChange={setStripSize} />
-          </section>
+          <footer className="chooser__actions">
+            <Button size="lg" data-autofocus onClick={onStart}>
+              Start shooting
+              <IconChevronRight size={18} />
+            </Button>
+          </footer>
         </div>
       </div>
-
-      <footer className="chooser__actions">
-        <Button size="lg" data-autofocus onClick={onStart}>
-          Start shooting
-          <IconChevronRight size={18} />
-        </Button>
-      </footer>
     </div>
   );
 }

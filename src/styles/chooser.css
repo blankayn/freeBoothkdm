@@ -35,18 +35,41 @@
   flex-direction: column;
 }
 
+/*
+ * The stage is a window, not a shelf: it is allowed to shrink, and whatever
+ * it cannot show is clipped rather than spilling. A tall strip used to
+ * overflow a centred stage in both directions at once, which put the first
+ * frame above the top of the screen with no way to scroll to it.
+ */
 .chooser__stage {
-  flex: 0 0 auto;
+  /*
+   * A fixed share of the screen, never `auto`: the canvas sizes itself to
+   * this box, so a content-sized stage and a box-sized canvas would chase
+   * each other down to nothing. Giving the stage a height of its own breaks
+   * the circle -- it is the one that must not depend on the other.
+   */
+  flex: 0 0 42vh;
+  min-height: 0;
   display: flex;
   justify-content: center;
+  overflow: hidden;
   padding: 20px 16px 12px;
   background:
     radial-gradient(circle at 50% 0%, rgba(255, 59, 107, 0.06), transparent 60%), var(--paper-2);
 }
 
-/* The preview is the point of this screen — give it room before the controls. */
+/* Filling the stage is what gives the canvas a height to measure against. */
 .chooser__stage .strip-preview {
   width: min(190px, 44vw);
+  height: 100%;
+  align-items: center;
+}
+
+.chooser__side {
+  flex: 1 1 auto;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
 }
 
 .chooser__panel {
@@ -54,6 +77,42 @@
   min-height: 0;
   overflow-y: auto;
   padding: 16px 16px 8px;
+}
+
+/*
+ * Each section already carries its own heading, so the control's legend would
+ * print the same word twice ("Look" over "Theme"). Hidden rather than dropped:
+ * it is still the fieldset's accessible name. Mirrors .sr-only in base.css.
+ */
+.chooser__panel .panel__field > legend {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
+
+/* Eight themes wrapped 7 + 1 against the panel. Four to a row always reads
+   as a grid, at any width this panel is given. */
+.chooser__panel .swatches {
+  display: grid;
+  grid-template-columns: repeat(4, 1fr);
+  justify-items: center;
+}
+
+/* Four sizes are one choice on one axis; they do not need two rows of cards. */
+.chooser__panel .size-grid {
+  grid-template-columns: repeat(4, 1fr);
+  gap: 8px;
+}
+
+.chooser__panel .size-card {
+  padding: 10px 6px 9px;
+  gap: 2px;
 }
 
 .chooser__intro h1 {
@@ -111,6 +170,7 @@
   }
 
   .chooser__stage {
+    /* Side by side the row gives it a definite height already. */
     flex: 1 1 auto;
     align-items: center;
     padding: 28px;
@@ -120,19 +180,16 @@
     width: min(300px, 30vw);
   }
 
-  .chooser__panel {
+  .chooser__side {
     flex: 0 0 420px;
     border-left: 1px solid var(--paper-3);
+  }
+
+  .chooser__panel {
     padding: 24px 24px 12px;
   }
 
   .chooser__actions {
-    justify-content: flex-end;
-    padding-right: calc(var(--safe-right) + 24px);
-  }
-
-  .chooser__actions .btn {
-    width: auto;
-    min-width: 220px;
+    padding: 12px 24px calc(var(--safe-bottom) + 20px);
   }
 }
