@@ -6,7 +6,7 @@ import { Button } from '../ui/Primitives';
  * The couple-booth door: host a room, get a code, or join with your partner's.
  * Rendered above the camera once the user opts into the couple booth.
  */
-export function RoomJoin({ onDone }: { onDone: () => void }) {
+export function RoomJoin({ onDone, onCancel }: { onDone: () => void; onCancel: () => void }) {
   const host = useCouple((s) => s.host);
   const join = useCouple((s) => s.join);
   const partner = useCouple((s) => s.partner);
@@ -24,7 +24,7 @@ export function RoomJoin({ onDone }: { onDone: () => void }) {
     // Defer to next tick to avoid setState-during-render warnings.
     queueMicrotask(() => setHostRoom(host()));
     return (
-      <div className="room-join" role="dialog" aria-label="Room code">
+      <div className="room-join">
         <p className="room-join__title">Creating room…</p>
       </div>
     );
@@ -32,7 +32,7 @@ export function RoomJoin({ onDone }: { onDone: () => void }) {
 
   if (mode === 'choose') {
     return (
-      <div className="room-join" role="dialog" aria-label="Start a couple booth">
+      <div className="room-join">
         <p className="room-join__title">Booth with your partner</p>
         <div className="room-join__row">
           <Button onClick={() => setMode('host')}>Host a room</Button>
@@ -40,13 +40,16 @@ export function RoomJoin({ onDone }: { onDone: () => void }) {
             Join with a code
           </Button>
         </div>
+        <button type="button" className="room-join__back" onClick={onCancel}>
+          Never mind, shoot on my own
+        </button>
       </div>
     );
   }
 
   if (mode === 'host') {
     return (
-      <div className="room-join" role="dialog" aria-label="Room code">
+      <div className="room-join">
         <p className="room-join__title">Share this code</p>
         <p className="room-join__code" aria-label={`Room code ${hostRoom}`}>
           {hostRoom}
@@ -59,7 +62,14 @@ export function RoomJoin({ onDone }: { onDone: () => void }) {
         {partner === 'live' ? (
           <Button onClick={onDone}>Enter the booth</Button>
         ) : (
-          <Button variant="ghost" onClick={() => useCouple.getState().leave()}>
+          <Button
+            variant="ghost"
+            onClick={() => {
+              useCouple.getState().leave();
+              setHostRoom(null);
+              setMode('choose');
+            }}
+          >
             Cancel
           </Button>
         )}
@@ -68,7 +78,7 @@ export function RoomJoin({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <div className="room-join" role="dialog" aria-label="Join a room">
+    <div className="room-join">
       <p className="room-join__title">Enter your partner&rsquo;s code</p>
       <input
         className="room-join__input"
