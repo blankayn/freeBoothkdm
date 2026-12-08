@@ -34,6 +34,9 @@ export default defineConfig({
           vision: ['@mediapipe/tasks-vision'],
           react: ['react', 'react-dom', 'zustand'],
           three: ['three'],
+          // GSAP + anime drive the landing hero. Split so they download in
+          // parallel with the app shell and cache independently of it.
+          motion: ['gsap', 'animejs'],
         },
       },
     },
