@@ -1,0 +1,689 @@
+/*
+ * Single trading-card export, 630x880.
+ *
+ * Geometry is custom properties here; section heights are percentages of the
+ * CARD height, set inline by the component. The face spreads the leftover
+ * between sections with space-between, so changing one percentage never
+ * leaves a gap to hand-correct.
+ *
+ * Colour is entirely tokens. `.tcard` carries the spec's own palette as the
+ * default, and a variant class further down overrides only the tokens it
+ * changes -- no rule in the card body names a colour directly, so a new
+ * design is a block of custom properties and nothing else.
+ */
+.tcard {
+  --tc-w: 630px;
+  --tc-h: 880px;
+  --tc-border: 22px;
+  --tc-radius: 31px;
+
+  /* Stock: the border. The spec named --tc-stock and --tc-stock-edge. */
+  --tc-stock-hi: #f8dc62;
+  --tc-stock: #f4d03f;
+  --tc-stock-lo: #e4bb28;
+  --tc-stock-edge: #c9a227;
+
+  /* Face and its printing. The spec named --tc-face. */
+  --tc-face: #ede6d6;
+  --tc-sheen: rgb(255 255 255 / 70%);
+  --tc-glow: rgb(201 162 39 / 16%);
+  --tc-weave: rgb(42 37 32 / 3.2%);
+  --tc-face-edge: rgb(42 37 32 / 10%);
+  --tc-plate: rgb(255 255 255 / 28%);
+
+  /* Ink and rules. */
+  --tc-ink: #2a2520;
+  --tc-ink-soft: #6b6257;
+  --tc-rule: #cdc2a9;
+  --tc-tag: #b4442e;
+
+  /*
+   * The move box. Its colour is derived from --tc-stock and --tc-token-lo,
+   * so the five pale designs need no values of their own; only the dark one
+   * overrides these, because every default here assumes a pale face.
+   */
+  --tc-move-chroma: var(--tc-stock);
+  --tc-move-tint: #fff;
+  --tc-move-edge: color-mix(in srgb, var(--tc-token-lo) 45%, var(--tc-move-tint));
+  --tc-move-shine: rgb(255 255 255 / 45%);
+  --tc-move-line: rgb(255 255 255 / 35%);
+  --tc-move-pool: rgb(255 255 255 / 70%);
+  --tc-move-lip: rgb(255 255 255 / 70%);
+  --tc-move-emblem: 0.16;
+  --tc-move-grain: 0.35;
+  /*
+   * Effect text sits on the box, not the face, so it is tuned to the box.
+   * The lower row lands in the deep end of the gradient, which is darker than
+   * the face --tc-ink-soft was picked against; pulling it a third of the way
+   * to the full ink carries that row past 4.5:1 in every design while still
+   * reading as the quieter of the two.
+   */
+  --tc-move-ink-soft: color-mix(in srgb, var(--tc-ink-soft) 70%, var(--tc-ink));
+
+  /*
+   * The seventh gap. The face spreads its free space between eight sections,
+   * but the two move rows share one box, so it sees seven children and six
+   * gaps -- the box carries the missing one inside itself and nothing below
+   * the moves shifts. Face height is the card less two borders; the bands
+   * total 93% of the card.
+   */
+  --tc-gap: calc((var(--tc-h) - 2 * var(--tc-border) - var(--tc-h) * 0.93) / 7);
+
+  /* The energy tokens and the type disc. */
+  --tc-token-hi: #fff7d2;
+  --tc-token-lo: #d8ab17;
+
+  /* Photo window. The spec named --tc-window-edge. */
+  --tc-window-edge: #b8b8b8;
+  --tc-window-bg: #ddd7c8;
+
+  /* Pointer position, 0..1 across the card. Written by the component. */
+  --tc-mx: 0.5;
+  --tc-my: 0.5;
+
+  position: relative;
+  box-sizing: border-box;
+  width: var(--tc-w);
+  height: var(--tc-h);
+  padding: var(--tc-border);
+  border-radius: var(--tc-radius);
+  /* Keeps the holo's blend inside the card instead of hitting the page. */
+  isolation: isolate;
+  background:
+    radial-gradient(130% 90% at 50% -10%, rgb(255 255 255 / 40%) 0%, rgb(255 255 255 / 0%) 55%),
+    linear-gradient(170deg, var(--tc-stock-hi) 0%, var(--tc-stock) 46%, var(--tc-stock-lo) 100%);
+  color: var(--tc-ink);
+  font-family: var(--font-ui);
+  /*
+   * The darker edge is drawn inside the card's own outline rather than as a
+   * `border`, which under border-box would eat 1px off each side of the
+   * padding box and leave the face 584x834 instead of the 586x836 every
+   * section percentage is measured against.
+   */
+  box-shadow: inset 0 0 0 1px var(--tc-stock-edge);
+}
+
+/* --- Variants ----------------------------------------------------------
+ * Equal specificity to .tcard, so these must stay below it to win.
+ * ---------------------------------------------------------------------- */
+
+/* Black foil. The only dark design, and the one the holo behaves on. */
+.tcard--midnight {
+  --tc-stock-hi: #4a4a55;
+  --tc-stock: #23232b;
+  --tc-stock-lo: #121217;
+  --tc-stock-edge: #6e6e7c;
+  --tc-face: #1b1b22;
+  --tc-sheen: rgb(255 255 255 / 11%);
+  --tc-glow: rgb(126 116 206 / 18%);
+  --tc-weave: rgb(255 255 255 / 4%);
+  --tc-face-edge: rgb(255 255 255 / 11%);
+  --tc-plate: rgb(255 255 255 / 5%);
+  --tc-ink: #ede9e0;
+  --tc-ink-soft: #9a94a6;
+  --tc-rule: #3a3a46;
+  --tc-tag: #c9533a;
+  --tc-token-hi: #fff0b8;
+  --tc-token-lo: #c9a227;
+  --tc-window-edge: #5a5a68;
+  --tc-window-bg: #2a2a33;
+
+  /*
+   * The move box, inverted. Its stock is near-black, so tinting with it would
+   * give a flat box with no gradient; the violet of its holo is the chroma
+   * instead, mixed toward a lifted grey rather than white. Every white wash
+   * drops to roughly a fifth.
+   *
+   * The box ends up lighter than the face, which is the right look but leaves
+   * --tc-ink-soft -- a dim grey picked to sit on near-black -- too faint to
+   * read on it. Hence the box's own effect-text colour.
+   */
+  --tc-move-chroma: #6e5f92;
+  --tc-move-tint: #1d1d25;
+  --tc-move-edge: #121218;
+  --tc-move-shine: rgb(255 255 255 / 12%);
+  --tc-move-line: rgb(255 255 255 / 8%);
+  --tc-move-pool: rgb(255 255 255 / 9%);
+  --tc-move-lip: rgb(255 255 255 / 14%);
+  --tc-move-emblem: 0.22;
+  --tc-move-grain: 0.2;
+  --tc-move-ink-soft: #cfc9d8;
+}
+
+.tcard--rose {
+  --tc-stock-hi: #ffa7c4;
+  --tc-stock: #f2719c;
+  --tc-stock-lo: #d14c79;
+  --tc-stock-edge: #a83760;
+  --tc-face: #f6e7eb;
+  --tc-glow: rgb(209 76 121 / 15%);
+  --tc-weave: rgb(58 32 39 / 3.2%);
+  --tc-face-edge: rgb(58 32 39 / 10%);
+  --tc-ink: #3a2027;
+  --tc-ink-soft: #7a5660;
+  --tc-rule: #ddc2ca;
+  --tc-tag: #a83760;
+  --tc-token-hi: #ffe2ec;
+  --tc-token-lo: #d14c79;
+  --tc-window-edge: #c9aab4;
+  --tc-window-bg: #e6d2d8;
+}
+
+.tcard--tide {
+  --tc-stock-hi: #7fd8f0;
+  --tc-stock: #3fb4db;
+  --tc-stock-lo: #1e8cb4;
+  --tc-stock-edge: #15688a;
+  --tc-face: #e3eef2;
+  --tc-glow: rgb(30 140 180 / 15%);
+  --tc-weave: rgb(17 42 51 / 3.2%);
+  --tc-face-edge: rgb(17 42 51 / 10%);
+  --tc-ink: #112a33;
+  --tc-ink-soft: #4e6b76;
+  --tc-rule: #b9cfd8;
+  --tc-tag: #15688a;
+  --tc-token-hi: #d8f5ff;
+  --tc-token-lo: #1e8cb4;
+  --tc-window-edge: #a6bfc9;
+  --tc-window-bg: #d2e0e6;
+}
+
+.tcard--fern {
+  --tc-stock-hi: #afe07a;
+  --tc-stock: #7fc04a;
+  --tc-stock-lo: #5a9a2e;
+  --tc-stock-edge: #417322;
+  --tc-face: #e8efdf;
+  --tc-glow: rgb(90 154 46 / 15%);
+  --tc-weave: rgb(30 42 22 / 3.2%);
+  --tc-face-edge: rgb(30 42 22 / 10%);
+  --tc-ink: #1e2a16;
+  --tc-ink-soft: #5b6b4d;
+  --tc-rule: #c5d3b6;
+  --tc-tag: #417322;
+  --tc-token-hi: #eaffd0;
+  --tc-token-lo: #5a9a2e;
+  --tc-window-edge: #b2c2a2;
+  --tc-window-bg: #dae2cd;
+}
+
+.tcard--ember {
+  --tc-stock-hi: #ffb169;
+  --tc-stock: #f2813a;
+  --tc-stock-lo: #cc5a1c;
+  --tc-stock-edge: #99400f;
+  --tc-face: #f6e6dc;
+  --tc-glow: rgb(204 90 28 / 15%);
+  --tc-weave: rgb(48 25 14 / 3.2%);
+  --tc-face-edge: rgb(48 25 14 / 10%);
+  --tc-ink: #30190e;
+  --tc-ink-soft: #7a5744;
+  --tc-rule: #dec5b4;
+  --tc-tag: #99400f;
+  --tc-token-hi: #ffe0c2;
+  --tc-token-lo: #cc5a1c;
+  --tc-window-edge: #c9ab98;
+  --tc-window-bg: #e6d2c4;
+}
+
+/* --- Face -------------------------------------------------------------- */
+.tcard__face {
+  position: relative;
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  /* The sections total 818.4px inside an 836px face: this spreads the rest. */
+  justify-content: space-between;
+  height: 100%;
+  /* Concentric with the outer radius rather than equal to it. */
+  border-radius: calc(var(--tc-radius) - var(--tc-border) * 0.45);
+  /*
+   * Printed stock rather than a flat fill: a sheen off the top, a coloured
+   * pool at the foot and a fine diagonal weave.
+   */
+  background-color: var(--tc-face);
+  background-image:
+    radial-gradient(115% 70% at 50% 0%, var(--tc-sheen) 0%, rgb(255 255 255 / 0%) 62%),
+    radial-gradient(95% 55% at 50% 102%, var(--tc-glow) 0%, rgb(255 255 255 / 0%) 72%),
+    repeating-linear-gradient(135deg, var(--tc-weave) 0 1px, rgb(255 255 255 / 0%) 1px 5px);
+  box-shadow: inset 0 0 0 1px var(--tc-face-edge);
+}
+
+.tcard__face > * {
+  position: relative;
+  box-sizing: border-box;
+  flex: 0 0 auto;
+}
+
+/* --- 1 · Header -------------------------------------------------------- */
+.tcard__header {
+  display: grid;
+  align-items: center;
+  padding: 0 16px;
+  column-gap: 10px;
+  grid-template-areas:
+    'stage  .    hp type'
+    'name   name hp type';
+  grid-template-columns: auto 1fr auto auto;
+}
+
+.tcard__stage {
+  padding: 2px 7px;
+  border-radius: 3px;
+  background: var(--tc-ink);
+  color: var(--tc-face);
+  font-size: 10px;
+  font-weight: 700;
+  grid-area: stage;
+  justify-self: start;
+  letter-spacing: 0.08em;
+}
+
+.tcard__name {
+  margin: 0;
+  font-family: var(--font-display);
+  font-size: 30px;
+  font-weight: 800;
+  grid-area: name;
+  letter-spacing: -0.01em;
+  line-height: 1.05;
+}
+
+.tcard__hp {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+  grid-area: hp;
+  letter-spacing: 0.04em;
+}
+
+.tcard__hp b {
+  font-size: 26px;
+}
+
+/* Our own type mark: a ringed disc, not any game's symbol. */
+.tcard__type {
+  width: 30px;
+  height: 30px;
+  border: 3px solid var(--tc-ink);
+  border-radius: 50%;
+  background: radial-gradient(
+    circle at 34% 30%,
+    var(--tc-token-hi) 0%,
+    var(--tc-stock) 58%,
+    var(--tc-token-lo) 100%
+  );
+  grid-area: type;
+}
+
+/* --- 2 · Photo window -------------------------------------------------- */
+.tcard__photo {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  /* Aligns the window with every other section's content width, 554px. */
+  padding: 0 16px;
+}
+
+.tcard__window {
+  overflow: hidden;
+  height: 100%;
+  /* 4:3. At the band's 415.5px this is 554px -- the full content width. */
+  aspect-ratio: 4 / 3;
+  border: 4px solid var(--tc-window-edge);
+  background: var(--tc-window-bg);
+  box-shadow:
+    inset 0 2px 5px rgb(0 0 0 / 24%),
+    0 1px 0 rgb(255 255 255 / 25%);
+}
+
+.tcard__shot {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+/* --- 3 · Info strip ---------------------------------------------------- */
+.tcard__info {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--tc-ink-soft);
+  font-size: 12px;
+  font-style: italic;
+}
+
+/* --- 4 · Move rows ----------------------------------------------------- */
+/*
+ * A move is a block, not a line: cost, banner, name and damage share the top
+ * row and the effect text sits under them, which is how a real card prints an
+ * attack. The row's height is fixed by its band, so the effect clamps rather
+ * than pushing the sections below it off the card.
+ */
+/*
+ * Both rows share one box so the emblem, the weave and the shine run across
+ * the pair rather than restarting at each row -- which is how a real card
+ * prints its attack area. The box stands in for two sections in the face's
+ * flex column, so it is two bands tall plus the gap the face would have put
+ * between them; see --tc-gap.
+ */
+.tcard__moves {
+  --c-light: color-mix(in srgb, var(--tc-move-chroma) 18%, var(--tc-move-tint));
+  --c-mid: color-mix(in srgb, var(--tc-move-chroma) 62%, var(--tc-move-tint));
+  --c-deep: color-mix(in srgb, var(--c-mid) 70%, var(--tc-move-tint));
+
+  display: flex;
+  overflow: hidden;
+  flex-direction: column;
+  row-gap: var(--tc-gap);
+  /* Holds the two layers below at the box, between its fill and its text. */
+  isolation: isolate;
+  background:
+    linear-gradient(
+      115deg,
+      rgb(255 255 255 / 0%) 35%,
+      var(--tc-move-shine) 48%,
+      rgb(255 255 255 / 0%) 60%
+    ),
+    repeating-linear-gradient(135deg, var(--tc-move-line) 0 1px, rgb(255 255 255 / 0%) 1px 4px),
+    radial-gradient(ellipse 70% 80% at 50% 50%, var(--tc-move-pool), rgb(255 255 255 / 0%) 75%),
+    linear-gradient(180deg, var(--c-light), var(--c-deep) 55%, var(--c-mid));
+  /*
+   * The top and bottom edges are inset shadows rather than a border: a border
+   * would take 4px out of a box whose height is fixed, squeezing both rows.
+   * First in the list paints highest, so the lip reads as a glint tucked
+   * under the dark edge.
+   */
+  box-shadow:
+    inset 0 2px 0 var(--tc-move-edge),
+    inset 0 -2px 0 var(--tc-move-edge),
+    inset 0 3px 0 var(--tc-move-lip),
+    inset 0 -10px 18px rgb(0 0 0 / 8%);
+}
+
+/*
+ * The shutter emblem: ours, a plain iris of six blades, not any game's symbol.
+ * Drawn as a mask so one shape works in every design -- the fill underneath is
+ * the theme's deep tone.
+ */
+.tcard__moves::before {
+  --tc-shutter: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' fill='none' stroke='black' stroke-width='4'><circle cx='50' cy='50' r='46'/><path d='M50 33L95.1 59M64.7 41.5L64.7 93.6M64.7 58.5L19.6 84.5M50 67L4.9 41M35.3 58.5L35.3 6.4M35.3 41.5L80.4 15.5'/></svg>");
+
+  position: absolute;
+  z-index: -1;
+  background: var(--tc-token-lo);
+  inset: 0;
+  mask: var(--tc-shutter) center / auto 88% no-repeat;
+  opacity: var(--tc-move-emblem);
+  -webkit-mask: var(--tc-shutter) center / auto 88% no-repeat;
+  content: '';
+}
+
+/* Grain, so the fill reads as printed stock rather than a flat gradient. */
+.tcard__moves::after {
+  position: absolute;
+  z-index: -1;
+  background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 1  0 0 0 0 1  0 0 0 0 1  0 0 0 1.4 -.4'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  inset: 0;
+  opacity: var(--tc-move-grain);
+  mix-blend-mode: soft-light;
+  content: '';
+}
+
+.tcard__move {
+  display: flex;
+  box-sizing: border-box;
+  flex-direction: column;
+  justify-content: center;
+  padding: 0 16px;
+  gap: 3px;
+}
+
+.tcard__move--divided {
+  border-top: 1px solid var(--tc-rule);
+}
+
+.tcard__move-head {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+
+.tcard__move-tag {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: var(--tc-tag);
+  color: #fff;
+  font-size: 9px;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+}
+
+.tcard__move-text {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: var(--tc-move-ink-soft);
+  font-size: 11.5px;
+  line-height: 1.28;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.tcard__cost {
+  display: flex;
+  flex: 0 0 auto;
+  gap: 4px;
+}
+
+/* Our own energy token: a ringed disc with an inner light. No game symbol. */
+.tcard__pip {
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--tc-ink);
+  border-radius: 50%;
+  background:
+    radial-gradient(circle at 50% 50%, rgb(255 255 255 / 85%) 0 2.5px, rgb(255 255 255 / 0%) 2.6px),
+    radial-gradient(
+      circle at 34% 28%,
+      var(--tc-token-hi) 0%,
+      var(--tc-stock) 58%,
+      var(--tc-token-lo) 100%
+    );
+  box-shadow: inset 0 0 0 1px rgb(255 255 255 / 55%);
+}
+
+.tcard__move-name {
+  overflow: hidden;
+  flex: 1;
+  min-width: 0;
+  font-size: 20px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.tcard__damage {
+  flex: 0 0 auto;
+  font-family: var(--font-display);
+  font-size: 27px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+/* --- 5 · Stat footer --------------------------------------------------- */
+.tcard__stats {
+  display: grid;
+  align-items: center;
+  padding: 0 16px;
+  border-top: 1px solid var(--tc-rule);
+  border-bottom: 1px solid var(--tc-rule);
+  grid-template-columns: repeat(3, 1fr);
+}
+
+.tcard__stat {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 3px;
+}
+
+.tcard__stat + .tcard__stat {
+  border-left: 1px solid var(--tc-rule);
+}
+
+.tcard__stat-k {
+  color: var(--tc-ink-soft);
+  font-size: 9px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.tcard__stat-v {
+  font-family: var(--font-display);
+  font-size: 15px;
+  font-weight: 700;
+}
+
+/* --- 6 · Flavor box ---------------------------------------------------- */
+.tcard__flavor {
+  display: flex;
+  align-items: center;
+  margin: 0 16px;
+  padding: 0 12px;
+  border: 1px solid var(--tc-rule);
+  border-radius: 4px;
+  background: var(--tc-plate);
+}
+
+.tcard__flavor-text {
+  display: -webkit-box;
+  overflow: hidden;
+  margin: 0;
+  color: var(--tc-ink-soft);
+  font-size: 13px;
+  font-style: italic;
+  line-height: 1.35;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 3;
+}
+
+/* --- 7 · Bottom line --------------------------------------------------- */
+.tcard__bottom {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 0 16px;
+  color: var(--tc-ink-soft);
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+}
+
+.tcard__number {
+  display: flex;
+  align-items: center;
+  font-variant-numeric: tabular-nums;
+  gap: 5px;
+}
+
+.tcard__star {
+  width: 12px;
+  height: 12px;
+  fill: var(--tc-stock-edge);
+}
+
+/* --- Holo -------------------------------------------------------------- */
+.tcard--holo {
+  transform: perspective(1400px) rotateY(calc((var(--tc-mx) - 0.5) * 16deg))
+    rotateX(calc((0.5 - var(--tc-my)) * 16deg));
+  transition: transform 260ms ease-out;
+  will-change: transform;
+}
+
+/* While the pointer is on the card, track it closely instead of easing. */
+.tcard--holo:hover {
+  transition-duration: 70ms;
+}
+
+.tcard__holo-sheet,
+.tcard__glare {
+  position: absolute;
+  z-index: 2;
+  border-radius: inherit;
+  opacity: 0;
+  inset: 0;
+  pointer-events: none;
+  transition: opacity 260ms ease;
+}
+
+.tcard__holo-sheet {
+  background: linear-gradient(
+    calc(var(--tc-mx) * 150deg + 55deg),
+    rgb(255 0 128 / 0%) 8%,
+    rgb(255 0 128 / 34%) 26%,
+    rgb(0 255 198 / 34%) 42%,
+    rgb(86 124 255 / 34%) 58%,
+    rgb(255 214 0 / 32%) 74%,
+    rgb(255 214 0 / 0%) 92%
+  );
+  background-position: calc(var(--tc-mx) * 100%) calc(var(--tc-my) * 100%);
+  background-size: 240% 240%;
+  /*
+   * hard-light, not the color-dodge a holo usually uses. Dodge is built for a
+   * dark card: over a pale face it saturates straight to white and leaves the
+   * background untouched, while still brightening the dark text toward the
+   * sweep's hue -- which reads as a rendering fault, not as foil. The one
+   * dark design overrides this below, where dodge is finally correct.
+   */
+  mix-blend-mode: hard-light;
+}
+
+.tcard--midnight .tcard__holo-sheet {
+  mix-blend-mode: color-dodge;
+}
+
+.tcard__glare {
+  background: radial-gradient(
+    38% 30% at calc(var(--tc-mx) * 100%) calc(var(--tc-my) * 100%),
+    rgb(255 255 255 / 38%) 0%,
+    rgb(255 255 255 / 0%) 70%
+  );
+}
+
+.tcard--holo:hover .tcard__holo-sheet {
+  opacity: 0.7;
+}
+
+.tcard--holo:hover .tcard__glare {
+  opacity: 1;
+}
+
+/*
+ * Reduced motion keeps the card flat and still. The sheet is left in place at
+ * a low, fixed strength so the card still reads as foil stock rather than
+ * losing the finish entirely.
+ */
+@media (prefers-reduced-motion: reduce) {
+  .tcard--holo,
+  .tcard--holo:hover {
+    transform: none;
+    transition: none;
+  }
+
+  .tcard__holo-sheet,
+  .tcard__glare {
+    transition: none;
+  }
+
+  .tcard--holo .tcard__holo-sheet {
+    opacity: 0.26;
+  }
+
+  .tcard--holo:hover .tcard__glare {
+    opacity: 0;
+  }
+}
