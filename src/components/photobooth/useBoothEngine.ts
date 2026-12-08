@@ -5,6 +5,7 @@ import { usePhotobooth } from '../../state/photoboothStore';
 import { useCouple } from '../../state/coupleStore';
 import { stickerManager } from '../../lib/stickers/StickerManager';
 import { looksLowPowered } from '../../lib/mediapipe/config';
+import { useDecodedPhotos } from '../editor/useDecodedPhotos';
 import type { GestureId } from '../../lib/mediapipe/GestureManager';
 
 /** Couple mode means the engine renders the WYSIWYG strip panes. */
@@ -100,6 +101,8 @@ export function useBoothEngine(active: boolean): BoothHandle {
   const stripStyle = usePhotobooth((s) => s.stripStyle);
   const photos = usePhotobooth((s) => s.photos);
   const coupleActive = useCoupleActive();
+  // Shared with the rail and the editor, so this costs no extra decode.
+  const { images: frozen } = useDecodedPhotos(photos);
 
   useEffect(() => {
     const filledCount = photos.filter(Boolean).length;
@@ -119,8 +122,15 @@ export function useBoothEngine(active: boolean): BoothHandle {
       stripStyle: coupleActive ? stripStyle : null,
       filledCount,
       remoteVideo: conn?.remoteVideoElement ?? null,
-      frozenCells: photos.map((p) => (p ? p.url : null)),
-    } as Parameters<BoothEngine['setConfig']>[0]);
+      // Decoded images, not URLs. drawCoverCrop branches on the element type
+      // and a string matches none of them, so every frozen cell drew nothing.
+      frozenCells: photos.map((p, i) => {
+        const img = frozen[i];
+        // Pin the image to the photo in that slot now, so the decode of a shot
+        // a retake replaced cannot flash in its place for a frame.
+        return p && img && img.src === p.url ? img : null;
+      }),
+    });
   }, [
     filter,
     intensity,
@@ -133,6 +143,7 @@ export function useBoothEngine(active: boolean): BoothHandle {
     status,
     stripStyle,
     photos,
+    frozen,
     coupleActive,
   ]);
 

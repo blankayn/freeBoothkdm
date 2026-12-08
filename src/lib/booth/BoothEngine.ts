@@ -48,7 +48,11 @@ export interface BoothConfig {
   filledCount: number;
   /** Partner's video; null in solo mode, which renders exactly as before. */
   remoteVideo: HTMLVideoElement | null;
-  /** Frozen shots for cells behind the live one (object URLs → <img> not needed here; bitmaps). */
+  /**
+   * Frozen shots for the cells behind the live one, indexed by roll slot.
+   * Decoded images, not object URLs: drawCoverCrop branches on the element
+   * type, so a URL string draws nothing at all.
+   */
   frozenCells: (CanvasImageSource | null)[];
 }
 
