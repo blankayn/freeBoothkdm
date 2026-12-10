@@ -2,9 +2,12 @@ import { useCallback, useEffect, useRef } from 'react';
 import type { PointerEvent as ReactPointerEvent } from 'react';
 import type { StripStyle, StripTextItem } from '../../types/photobooth';
 import type { StickerLayer } from '../../types/stickers';
+import { LAYOUT_BY_ID } from '../../lib/export/stripLayouts';
+import { CARD_PALETTE_BY_ID } from '../../lib/export/cardPalettes';
 import { measureStrip, renderStrip } from '../../lib/export/StripRenderer';
 import { geometry, stickerRenderer } from '../../lib/stickers/StickerRenderer';
 import { clamp } from '../../lib/utils/math';
+import { HoloStage, type HoloStageMode } from './HoloStage';
 
 export type StripSelection = { kind: 'sticker'; id: string } | { kind: 'text'; id: string } | null;
 
@@ -20,6 +23,8 @@ interface PhotoStripPreviewProps {
   onTextsChange: (next: StripTextItem[]) => void;
   onManipulate?: () => void;
   interactive?: boolean;
+  /** Optional tactile 3D tilt / holo presentation. Disabled while dragging stickers/text. */
+  tiltMode?: HoloStageMode;
 }
 
 interface DragState {
@@ -56,6 +61,7 @@ export function PhotoStripPreview({
   onTextsChange,
   onManipulate,
   interactive = true,
+  tiltMode = 'flat',
 }: PhotoStripPreviewProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const wrapRef = useRef<HTMLDivElement>(null);
@@ -305,18 +311,31 @@ export function PhotoStripPreview({
     dragRef.current = null;
   };
 
+  const layout = LAYOUT_BY_ID[style.layout];
+  const isStandaloneCard = !!layout.standalone;
+  const palette = CARD_PALETTE_BY_ID[style.cardVariant ?? 'classic'] ?? CARD_PALETTE_BY_ID.classic;
+  const effectiveTilt: HoloStageMode = interactive && tiltMode !== 'holo' ? 'flat' : tiltMode;
+
   return (
     <div className="strip-preview" ref={wrapRef}>
-      <canvas
-        ref={canvasRef}
-        className={`strip-preview__canvas ${interactive ? 'is-interactive' : ''}`}
-        role="img"
-        aria-label="Your photo strip"
-        onPointerDown={onPointerDown}
-        onPointerMove={onPointerMove}
-        onPointerUp={endDrag}
-        onPointerCancel={endDrag}
-      />
+      <HoloStage
+        mode={effectiveTilt}
+        darkSurface={layout.cellChrome === 'card' && palette.isDark}
+        rounded={isStandaloneCard ? 'card' : 'strip'}
+      >
+        <canvas
+          ref={canvasRef}
+          className={`strip-preview__canvas ${interactive ? 'is-interactive' : ''} ${
+            isStandaloneCard ? 'strip-preview__canvas--card' : ''
+          }`}
+          role="img"
+          aria-label={isStandaloneCard ? 'Your trading card' : 'Your photo strip'}
+          onPointerDown={onPointerDown}
+          onPointerMove={onPointerMove}
+          onPointerUp={endDrag}
+          onPointerCancel={endDrag}
+        />
+      </HoloStage>
     </div>
   );
 }

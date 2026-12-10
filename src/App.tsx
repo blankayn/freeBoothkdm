@@ -42,6 +42,15 @@ export default function App() {
     transition('CHOOSING_STRIP');
   }, [transition]);
 
+  const openBoothWithLayout = useCallback(
+    (layoutId: Parameters<ReturnType<typeof usePhotobooth.getState>['setStripLayout']>[0]) => {
+      unlockAudio();
+      usePhotobooth.getState().setStripLayout(layoutId);
+      transition('CHOOSING_STRIP');
+    },
+    [transition],
+  );
+
   const startShooting = useCallback(() => {
     transition('CAMERA_PERMISSION');
   }, [transition]);
@@ -101,7 +110,13 @@ export default function App() {
         Skip to the photobooth
       </a>
 
-      {status === 'IDLE' ? <Landing onOpen={openBooth} cameraSupported={cameraSupported} /> : null}
+      {status === 'IDLE' ? (
+        <Landing
+          onOpen={openBooth}
+          onPickLayout={openBoothWithLayout}
+          cameraSupported={cameraSupported}
+        />
+      ) : null}
 
       {status === 'CHOOSING_STRIP' ? (
         <ErrorBoundary label="Strip chooser" onReset={exitBooth}>

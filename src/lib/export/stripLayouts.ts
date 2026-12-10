@@ -18,15 +18,17 @@ export const STRIP_LAYOUTS: StripLayout[] = [
     id: 'classic',
     label: 'Classic',
     blurb: 'Four frames, one tall strip.',
+    badge: '4×1',
     columns: 1,
     rows: 4,
     cellAspect: 1,
-    footerScale: 3.4,
+    footerScale: 4.2,
   },
   {
     id: 'grid',
     label: 'Grid',
     blurb: 'Two by two. Easier to share.',
+    badge: '2×2',
     columns: 2,
     rows: 2,
     cellAspect: 4 / 5,
@@ -35,76 +37,75 @@ export const STRIP_LAYOUTS: StripLayout[] = [
   {
     id: 'polaroid',
     label: 'Polaroid',
-    blurb: 'Thick white chin under every shot.',
+    blurb: 'Instant film with deep chin.',
+    badge: 'INSTANT',
     columns: 1,
     rows: 4,
     cellAspect: 1,
-    footerScale: 3,
-    perCellFooter: 0.26,
+    footerScale: 3.8,
+    perCellFooter: 0.28,
   },
   {
     id: 'minimal',
     label: 'Minimal',
-    blurb: 'Edge to edge, no chrome.',
+    blurb: 'Edge to edge, gallery grade.',
+    badge: 'SWISS',
     columns: 1,
     rows: 4,
     cellAspect: 1,
-    footerScale: 1.3,
+    footerScale: 1.5,
   },
   {
     id: 'duo',
     label: 'Duo',
     blurb: 'Two of you in every frame.',
+    badge: 'COUPLE',
     columns: 1,
     rows: 4,
     cellAspect: 4 / 5,
-    footerScale: 3.4,
+    footerScale: 4.2,
     // The couple layout: each cell is a 2-slot pair, my face left, partner right.
     cellSlots: 2,
   },
   {
     /*
-     * An uncut sheet of four trading cards, two by two.
-     *
-     * The proportions are the real thing: a standard card trims to 2.5 x 3.5in,
-     * so each cell is 5:7. The art window is slightly landscape the way a real
-     * card's illustration is, and working back from 5:7 leaves the rest to the
-     * chrome -- a name band over the art, and under it a box deep enough for
-     * the attack row, the effect line and the fine print.
+     * An uncut press sheet of four 5:7 trading cards, two by two.
+     * Each card uses the exact 630 x 880 spec from TradingCard.tsx:
+     * 4:3 recessed art window, metallic stock border, textured 2-move box,
+     * stat bar, flavour plate, and collector rarity footer.
      */
     id: 'card',
     label: 'Cards',
-    blurb: 'Four trading cards, one uncut sheet.',
+    blurb: 'Four 5:7 cards, uncut press sheet.',
+    badge: '4 CARDS',
     columns: 2,
     rows: 2,
-    cellAspect: 1.2,
-    footerScale: 2.4,
-    perCellHeader: 0.2,
-    perCellFooter: 0.54,
+    cellAspect: 4 / 3,
+    footerScale: 2.2,
+    perCellHeader: 0.14,
+    perCellFooter: 0.78,
     cellChrome: 'card',
   },
   {
     /*
-     * The same card on its own rather than four to a sheet. Every proportion
-     * is the sheet's -- 5:7 cell, name band over the art, box beneath -- so
-     * one column and one row is the whole difference, and the card lands at
-     * full strip width instead of a quarter of it.
+     * A standalone full-bleed 5:7 trading card (630:880). Zero outer sheet
+     * border or duplicate strip footer: the card itself IS the print.
      *
-     * The booth always takes four shots (SHOT_COUNT) whatever the layout. With
-     * one cell they become four takes of the same card: every slot lands here
-     * and the card prints the last one filled, so the final take is the one
-     * that counts. See slotForCell in StripRenderer.
+     * Four shots become four takes of the same card; the final filled shot
+     * lands in the 4:3 window (see slotForCell in StripRenderer).
      */
     id: 'card-solo',
     label: 'One card',
-    blurb: 'A single card, full size.',
+    blurb: 'Single 5:7 collector card.',
+    badge: '5:7 CARD',
     columns: 1,
     rows: 1,
-    cellAspect: 1.2,
-    footerScale: 2.4,
-    perCellHeader: 0.2,
-    perCellFooter: 0.54,
+    cellAspect: 4 / 3,
+    footerScale: 0,
+    perCellHeader: 0.14,
+    perCellFooter: 0.78,
     cellChrome: 'card',
+    standalone: true,
   },
 ];
 
@@ -194,67 +195,123 @@ export const DEFAULT_STRIP_SIZE: StripSizeId = 'md';
 export const STRIP_THEMES: StripTheme[] = [
   {
     id: 'midnight',
-    label: 'Midnight',
-    background: '#16151A',
-    backgroundAlt: null,
-    accent: '#FF3B6B',
-    frameColor: '#16151A',
+    label: '35mm Noir',
+    tagline: 'Film sprockets',
+    pattern: 'film',
+    background: '#141318',
+    backgroundAlt: '#1D1B24',
+    accent: '#FFB84D',
+    frameColor: '#141318',
   },
   {
     id: 'paper',
-    label: 'Paper',
-    background: '#FBF7F2',
-    backgroundAlt: null,
-    accent: '#16151A',
-    frameColor: '#FBF7F2',
+    label: 'Atelier',
+    tagline: 'Cotton + seal',
+    pattern: 'atelier',
+    background: '#F9F5EE',
+    backgroundAlt: '#F2ECE0',
+    accent: '#E5384F',
+    frameColor: '#F9F5EE',
   },
   {
     id: 'blush',
-    label: 'Blush',
-    background: '#FFE3EA',
-    backgroundAlt: '#FFC8D8',
-    accent: '#FF3B6B',
-    frameColor: '#FFE3EA',
+    label: 'Coquette',
+    tagline: 'Lace & bows',
+    pattern: 'coquette',
+    background: '#FFEBF0',
+    backgroundAlt: '#FFD3E1',
+    accent: '#D93B6B',
+    frameColor: '#FFFFFF',
   },
   {
     id: 'butter',
-    label: 'Butter',
-    background: '#FFF3C9',
-    backgroundAlt: '#FFE08A',
-    accent: '#C8A600',
-    frameColor: '#FFF3C9',
+    label: 'Picnic',
+    tagline: 'Sun gingham',
+    pattern: 'gingham',
+    background: '#FFF8DF',
+    backgroundAlt: '#FFE699',
+    accent: '#D97706',
+    frameColor: '#FFFDF6',
   },
   {
     id: 'mint',
-    label: 'Mint',
-    background: '#DDF6EA',
-    backgroundAlt: '#B4E8D0',
-    accent: '#0EA76D',
-    frameColor: '#DDF6EA',
+    label: 'Check Pop',
+    tagline: 'Checker trim',
+    pattern: 'checker',
+    background: '#D9F7E8',
+    backgroundAlt: '#B8ECD4',
+    accent: '#0E4D38',
+    frameColor: '#0E4D38',
   },
   {
     id: 'sky',
-    label: 'Sky',
-    background: '#DCEBFF',
-    backgroundAlt: '#B8D4FF',
-    accent: '#3B82F6',
-    frameColor: '#DCEBFF',
+    label: 'Y2K Chrome',
+    tagline: 'Cyber stars',
+    pattern: 'y2k',
+    background: '#DCEEFF',
+    backgroundAlt: '#C9D6FF',
+    accent: '#2563EB',
+    frameColor: '#FFFFFF',
   },
   {
     id: 'violet',
-    label: 'Violet',
-    background: '#E9E1FF',
-    backgroundAlt: '#C9B6FF',
-    accent: '#8B5CF6',
-    frameColor: '#E9E1FF',
+    label: 'Celestial',
+    tagline: 'Gold cosmos',
+    pattern: 'celestial',
+    background: '#17122B',
+    backgroundAlt: '#291D4D',
+    accent: '#F5D576',
+    frameColor: '#F5D576',
   },
   {
     id: 'lime',
-    label: 'Lime',
-    background: '#EAFFC4',
-    backgroundAlt: '#C8FF4D',
-    accent: '#65A30D',
-    frameColor: '#EAFFC4',
+    label: 'Riso Zine',
+    tagline: 'Acid halftone',
+    pattern: 'riso',
+    background: '#E3FF73',
+    backgroundAlt: '#C7F53B',
+    accent: '#FF2E6E',
+    frameColor: '#141418',
+  },
+  {
+    id: 'aurora',
+    label: 'Dream Aura',
+    tagline: 'Prism mesh',
+    pattern: 'aura',
+    background: '#F8E8FF',
+    backgroundAlt: '#D4F1FF',
+    accent: '#9333EA',
+    frameColor: '#FFFFFF',
+  },
+  {
+    id: 'editorial',
+    label: 'Vogue Zine',
+    tagline: 'Cover print',
+    pattern: 'editorial',
+    background: '#F7F3EB',
+    backgroundAlt: null,
+    accent: '#A61C34',
+    frameColor: '#141316',
+  },
+  {
+    id: 'retro',
+    label: 'VHS 90s',
+    tagline: '5-stripe REC',
+    pattern: 'vhs',
+    background: '#1A1921',
+    backgroundAlt: '#121117',
+    accent: '#FF3B6B',
+    frameColor: '#1A1921',
+  },
+  {
+    id: 'matcha',
+    label: 'Botanical',
+    tagline: 'Herbarium',
+    pattern: 'botanical',
+    background: '#F3F1E6',
+    backgroundAlt: '#E6E8DA',
+    accent: '#4A6B50',
+    frameColor: '#4A6B50',
   },
 ];
 
@@ -268,12 +325,20 @@ export const THEME_BY_ID: Record<string, StripTheme> = STRIP_THEMES.reduce(
 
 /** The attack name a card prints when the user has not chosen one. */
 export const DEFAULT_CARD_SKILL = 'Shutter Flash';
+export const DEFAULT_CARD_SKILL_TEXT =
+  'Freeze the moment in crisp studio light. Flip a coin; if heads, add extra sparkle.';
+export const DEFAULT_CARD_MOVE2_TAG = 'ABILITY';
+export const DEFAULT_CARD_MOVE2_NAME = 'Golden Hour';
+export const DEFAULT_CARD_MOVE2_TEXT =
+  'Once per roll, every frame catches the warmest glow in the room.';
+export const DEFAULT_CARD_FLAVOR =
+  'Captured in a single heartbeat — four frames developed straight from the lens.';
 
 export const DEFAULT_STRIP_STYLE: StripStyle = {
   layout: 'classic',
-  background: '#16151A',
-  backgroundAlt: null,
-  frameColor: '#16151A',
+  background: '#141318',
+  backgroundAlt: '#1D1B24',
+  frameColor: '#141318',
   borderWidth: 0,
   gutter: 0.045,
   cornerRadius: 0.05,
@@ -282,6 +347,23 @@ export const DEFAULT_STRIP_STYLE: StripStyle = {
   showDate: true,
   title: 'MAKE A MOMENT',
   caption: '',
-  accent: '#FF3B6B',
+  accent: '#FFB84D',
+  themePattern: 'film',
+  cardVariant: 'classic',
+  cardHolo: true,
+  cardName: '',
+  cardStage: 'BASIC',
+  cardHp: 120,
   cardSkill: DEFAULT_CARD_SKILL,
+  cardSkillCost: 2,
+  cardSkillDamage: '60+',
+  cardSkillText: DEFAULT_CARD_SKILL_TEXT,
+  cardMove2Tag: DEFAULT_CARD_MOVE2_TAG,
+  cardMove2Name: DEFAULT_CARD_MOVE2_NAME,
+  cardMove2Damage: '',
+  cardMove2Text: DEFAULT_CARD_MOVE2_TEXT,
+  cardPlace: 'STUDIO BOOTH',
+  cardWeakness: 'Blink ×2',
+  cardResistance: 'Blur -20',
+  cardRetreat: 1,
 };

@@ -51,7 +51,7 @@ export class PhotoExporter {
     canvas.width = Math.round(metrics.width);
     canvas.height = Math.round(metrics.height);
 
-    const ctx = canvas.getContext('2d', { alpha: false });
+    const ctx = canvas.getContext('2d');
     if (!ctx) throw new Error('Canvas is unavailable in this browser.');
 
     // Webfonts must be resolved before the first fillText or the export silently
@@ -81,7 +81,7 @@ export class PhotoExporter {
       blob,
       width: canvas.width,
       height: canvas.height,
-      filename: buildFilename(input.document.createdAt),
+      filename: buildFilename(input.document.createdAt, input.document.style.layout),
     };
   }
 
@@ -149,10 +149,11 @@ export class PhotoExporter {
   }
 }
 
-function buildFilename(createdAt: number): string {
+function buildFilename(createdAt: number, layout?: string): string {
   const d = new Date(createdAt);
   const pad = (n: number) => String(n).padStart(2, '0');
-  return `photostrip-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(
+  const prefix = layout === 'card-solo' ? 'tradingcard' : layout === 'card' ? 'cardsheet' : 'photostrip';
+  return `${prefix}-${d.getFullYear()}${pad(d.getMonth() + 1)}${pad(d.getDate())}-${pad(
     d.getHours(),
   )}${pad(d.getMinutes())}.png`;
 }

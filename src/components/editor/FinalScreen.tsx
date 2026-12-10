@@ -2,11 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { usePhotobooth } from '../../state/photoboothStore';
 import { photoExporter } from '../../lib/export/PhotoExporter';
 import type { ExportResult } from '../../lib/export/PhotoExporter';
-import { STRIP_SIZE_BY_ID } from '../../lib/export/stripLayouts';
+import { LAYOUT_BY_ID, STRIP_SIZE_BY_ID } from '../../lib/export/stripLayouts';
+import { CARD_PALETTE_BY_ID } from '../../lib/export/cardPalettes';
 import { useDecodedPhotos } from './useDecodedPhotos';
+import { HoloStage } from './HoloStage';
 import { haptic, playChime } from '../../lib/utils/feedback';
 import { Button, LiveRegion } from '../ui/Primitives';
-import { IconDownload, IconRetake, IconShare, IconChevronLeft } from '../ui/Icons';
+import { IconDownload, IconRetake, IconShare, IconChevronLeft, IconSparkle } from '../ui/Icons';
 
 interface FinalScreenProps {
   onTakeAnother: () => void;
@@ -23,6 +25,10 @@ export function FinalScreen({ onTakeAnother, onBackToEditor }: FinalScreenProps)
   const settings = usePhotobooth((s) => s.settings);
   const pushToast = usePhotobooth((s) => s.pushToast);
 
+  const layout = LAYOUT_BY_ID[style.layout];
+  const isCard = layout.cellChrome === 'card';
+  const cardPalette = CARD_PALETTE_BY_ID[style.cardVariant ?? 'classic'] ?? CARD_PALETTE_BY_ID.classic;
+
   const { images, ready } = useDecodedPhotos(photos);
   const [result, setResult] = useState<ExportResult | null>(null);
   const [previewUrl, setPreviewUrl] = useState<string | null>(null);
@@ -31,13 +37,10 @@ export function FinalScreen({ onTakeAnother, onBackToEditor }: FinalScreenProps)
   const [announcement, setAnnouncement] = useState('');
   const startedRef = useRef(false);
 
-  // Keep ref in sync so unmount cleanup always revokes the latest URL,
-  // even though the effect closure would otherwise capture a stale value.
   useEffect(() => {
     previewUrlRef.current = previewUrl;
   }, [previewUrl]);
 
-  // Render once, when we land here with everything decoded.
   useEffect(() => {
     if (startedRef.current || !ready || status !== 'EXPORTING') return;
     startedRef.current = true;
@@ -51,7 +54,6 @@ export function FinalScreen({ onTakeAnother, onBackToEditor }: FinalScreenProps)
           width,
         });
         setResult(exported);
-        // Revoke previous preview if we re-run (e.g. after EDITING -> EXPORTING).
         if (previewUrlRef.current) URL.revokeObjectURL(previewUrlRef.current);
         const url = URL.createObjectURL(exported.blob);
         previewUrlRef.current = url;
@@ -59,7 +61,9 @@ export function FinalScreen({ onTakeAnother, onBackToEditor }: FinalScreenProps)
         usePhotobooth.getState().transition('COMPLETE');
         playChime(settings.soundEnabled);
         haptic(settings.hapticsEnabled, 'success');
-        setAnnouncement('Your strip is ready to download');
+        setAnnouncement(
+          isCard ? 'Your trading card is ready to download' : 'Your strip is ready to download',
+        );
       } catch (err) {
         pushToast(err instanceof Error ? err.message : 'The strip could not be exported.', 'error');
         usePhotobooth.getState().transition('EDITING');
@@ -67,9 +71,8 @@ export function FinalScreen({ onTakeAnother, onBackToEditor }: FinalScreenProps)
       }
     };
     void run();
-  }, [ready, status, images, style, texts, stickers, settings, pushToast, size]);
+  }, [ready, status, images, style, texts, stickers, settings, pushToast, size, isCard]);
 
-  // The preview URL is ours; release it when this screen goes away.
   useEffect(() => {
     return () => {
       if (previewUrlRef.current) {
@@ -82,7 +85,7 @@ export function FinalScreen({ onTakeAnother, onBackToEditor }: FinalScreenProps)
   const download = () => {
     if (!result) return;
     photoExporter.download(result);
-    setAnnouncement('Downloading your strip');
+    setAnnouncement(isCard ? 'Downloading your trading card' : 'Downloading your strip');
     haptic(settings.hapticsEnabled, 'tick');
   };
 
@@ -102,27 +105,57 @@ export function FinalScreen({ onTakeAnother, onBackToEditor }: FinalScreenProps)
   };
 
   const exporting = status === 'EXPORTING' || !result;
+  const stageAccent = isCard ? cardPalette.stock : style.accent;
+  const tiltMode = isCard && style.cardHolo !== false ? 'holo' : 'print';
 
   return (
-    <div className="final" id="main">
+    <div
+      className="final"
+      id="main"
+      style={{ ['--stage-glow' as string]: stageAccent }}
+    >
       <header className="final__top">
         <button className="final__back" onClick={onBackToEditor}>
           <IconChevronLeft size={17} />
           Keep editing
         </button>
+        <span className="studio-pill">{layout.badge ?? layout.label}</span>
       </header>
 
       <div className="final__stage">
         {exporting ? (
           <div className="final__loading">
             <div className="final__spinner" aria-hidden />
-            <p>Developing your strip…</p>
+            <p>{isCard ? 'Minting your card…' : 'Developing your strip…'}</p>
           </div>
         ) : (
           <figure className="final__figure">
-            <img src={previewUrl ?? ''} alt="Your finished strip, ready to download" />
-            <figcaption>
-              {result.width} × {result.height} PNG
+            <HoloStage
+              mode={tiltMode}
+              darkSurface={isCard && cardPalette.isDark}
+              rounded={layout.standalone ? 'card' : 'strip'}
+            >
+              <img
+                src={previewUrl ?? ''}
+                alt={
+                  isCard
+                    ? 'Your finished trading card, ready to download'
+                    : 'Your finished strip, ready to download'
+                }
+                className={layout.standalone ? 'final__img final__img--card' : 'final__img'}
+              />
+            </HoloStage>
+            <figcaption className="final__meta">
+              <span className="studio-spec">
+                {result.width} × {result.height} PNG
+              </span>
+              {isCard ? (
+                <span className="studio-spec studio-spec--accent">
+                  <IconSparkle size={12} />
+                  {cardPalette.label}
+                  {style.cardHolo !== false ? ' · Hover to tilt foil' : ''}
+                </span>
+              ) : null}
             </figcaption>
           </figure>
         )}

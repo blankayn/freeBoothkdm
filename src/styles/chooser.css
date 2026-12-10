@@ -1,4 +1,4 @@
-/* --- pick your strip (step 1) -------------------------------------------- */
+/* --- pick your strip (step 1 studio) ------------------------------------- */
 
 .chooser {
   position: fixed;
@@ -16,16 +16,73 @@
   align-items: center;
   justify-content: space-between;
   gap: 12px;
-  padding: calc(var(--safe-top) + 12px) calc(var(--safe-right) + 16px) 12px
-    calc(var(--safe-left) + 16px);
-  border-bottom: 1px solid var(--paper-3);
+  padding: calc(var(--safe-top) + 10px) calc(var(--safe-right) + 18px) 10px
+    calc(var(--safe-left) + 18px);
+  border-bottom: 1px solid rgba(22, 21, 26, 0.08);
+  background: rgba(251, 247, 242, 0.88);
+  backdrop-filter: blur(12px);
+  z-index: 2;
 }
 
-.chooser__step {
-  font-size: 0.72rem;
-  font-weight: 700;
-  letter-spacing: 0.14em;
+.studio-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: inline-flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.studio-steps li {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 0.74rem;
+  font-weight: 600;
   color: var(--ink-faint);
+}
+
+.studio-steps li.is-current {
+  color: var(--ink);
+}
+
+.studio-steps__num {
+  display: inline-grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--paper-2);
+  font-size: 0.65rem;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.studio-steps li.is-current .studio-steps__num {
+  background: var(--ink);
+  color: var(--paper);
+}
+
+.studio-steps__sep {
+  width: 18px;
+  height: 1px;
+  background: var(--paper-3);
+}
+
+.studio-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 5px 10px;
+  border-radius: var(--r-full);
+  background: var(--paper-2);
+  border: 1px solid rgba(22, 21, 26, 0.08);
+  color: var(--ink-soft);
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  white-space: nowrap;
 }
 
 .chooser__body {
@@ -36,33 +93,82 @@
 }
 
 /*
- * The stage is a window, not a shelf: it is allowed to shrink, and whatever
- * it cannot show is clipped rather than spilling. A tall strip used to
- * overflow a centred stage in both directions at once, which put the first
- * frame above the top of the screen with no way to scroll to it.
+ * Architectural studio stage: subtle calibrated dot grid + dynamic radial
+ * spotlight tinted to the active card edition or strip accent.
  */
 .chooser__stage {
-  /*
-   * A fixed share of the screen, never `auto`: the canvas sizes itself to
-   * this box, so a content-sized stage and a box-sized canvas would chase
-   * each other down to nothing. Giving the stage a height of its own breaks
-   * the circle -- it is the one that must not depend on the other.
-   */
   flex: 0 0 42vh;
   min-height: 0;
   display: flex;
+  flex-direction: column;
+  align-items: center;
   justify-content: center;
+  gap: 12px;
   overflow: hidden;
-  padding: 20px 16px 12px;
-  background:
-    radial-gradient(circle at 50% 0%, rgba(255, 59, 107, 0.06), transparent 60%), var(--paper-2);
+  padding: 18px 16px 12px;
+  background-color: #f1ebe2;
+  background-image:
+    radial-gradient(
+      circle at 50% 42%,
+      color-mix(in srgb, var(--stage-glow, #ff3b6b) 16%, transparent) 0%,
+      transparent 62%
+    ),
+    radial-gradient(rgba(22, 21, 26, 0.085) 1px, transparent 1px);
+  background-size:
+    100% 100%,
+    18px 18px;
 }
 
-/* Filling the stage is what gives the canvas a height to measure against. */
+.chooser__stage-canvas {
+  flex: 1 1 auto;
+  min-height: 0;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* Filling the stage gives PhotoStripPreview a height cap to measure against. */
 .chooser__stage .strip-preview {
-  width: min(190px, 44vw);
+  width: min(210px, 46vw);
   height: 100%;
   align-items: center;
+}
+
+.chooser__hud {
+  flex: 0 0 auto;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+}
+
+.studio-spec {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: var(--r-full);
+  background: rgba(255, 255, 255, 0.78);
+  border: 1px solid rgba(22, 21, 26, 0.08);
+  backdrop-filter: blur(8px);
+  font-size: 0.68rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  color: var(--ink);
+  box-shadow: 0 1px 3px rgba(22, 21, 26, 0.05);
+}
+
+.studio-spec--muted {
+  color: var(--ink-soft);
+  font-weight: 600;
+}
+
+.studio-spec--accent {
+  background: rgba(22, 21, 26, 0.88);
+  border-color: transparent;
+  color: #fff6d6;
 }
 
 .chooser__side {
@@ -70,20 +176,17 @@
   min-height: 0;
   display: flex;
   flex-direction: column;
+  background: var(--paper);
 }
 
 .chooser__panel {
   flex: 1 1 auto;
   min-height: 0;
   overflow-y: auto;
-  padding: 16px 16px 8px;
+  padding: 18px 16px 14px;
 }
 
-/*
- * Each section already carries its own heading, so the control's legend would
- * print the same word twice ("Look" over "Theme"). Hidden rather than dropped:
- * it is still the fieldset's accessible name. Mirrors .sr-only in base.css.
- */
+/* Accessible fieldset legends remain for screen readers while section headers show visually. */
 .chooser__panel .panel__field > legend {
   position: absolute;
   width: 1px;
@@ -96,37 +199,47 @@
   border: 0;
 }
 
-/*
- * Pinned rather than auto-filled: the rule below has to know where the last
- * tile lands, and three columns fit every width this panel is given.
- */
 .chooser__panel .panel__group {
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 9px;
 }
 
 /*
- * Seven layouts leave the last one alone on its row. Spanning it reads as a
- * deliberate wide tile instead of something that did not fit. The nth-child
- * guard means an eighth layout, which would fill the row, switches this off.
+ * Seven layouts leave the seventh ("One card") on its own row; spanning it
+ * turns the standalone 5:7 collector card into an intentional featured hero tile.
  */
 .chooser__panel .layout-card:last-child:nth-child(3n + 1) {
-  flex-direction: row;
-  justify-content: center;
-  gap: 12px;
   grid-column: 1 / -1;
+  flex-direction: row;
+  justify-content: flex-start;
+  text-align: left;
+  padding: 12px 16px;
+  gap: 14px;
+  background: linear-gradient(135deg, rgba(244, 208, 63, 0.14), rgba(255, 255, 255, 0.78) 65%);
 }
 
-/* Eight themes wrapped 7 + 1 against the panel. Four to a row always reads
-   as a grid, at any width this panel is given. */
+.chooser__panel .layout-card:last-child:nth-child(3n + 1) .layout-card__meta {
+  align-items: flex-start;
+  text-align: left;
+}
+
+.chooser__panel .layout-card:last-child:nth-child(3n + 1) .layout-card__blurb {
+  text-align: left;
+}
+
+.chooser__panel .layout-card:last-child:nth-child(3n + 1).is-selected {
+  background: linear-gradient(135deg, rgba(244, 208, 63, 0.24), var(--accent-soft) 72%);
+}
+
 .chooser__panel .swatches {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 8px;
   justify-items: center;
 }
 
-/* Four sizes are one choice on one axis; they do not need two rows of cards. */
 .chooser__panel .size-grid {
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
   gap: 8px;
 }
 
@@ -137,14 +250,15 @@
 
 .chooser__intro h1 {
   font-family: var(--font-display);
-  font-size: 1.5rem;
-  font-weight: 700;
-  letter-spacing: -0.02em;
+  font-size: 1.56rem;
+  font-weight: 800;
+  letter-spacing: -0.025em;
+  line-height: 1.1;
 }
 
 .chooser__intro p {
   margin-top: 6px;
-  font-size: 0.86rem;
+  font-size: 0.84rem;
   line-height: 1.5;
   color: var(--ink-soft);
 }
@@ -153,19 +267,36 @@
   margin-top: 20px;
 }
 
+.chooser__heading-row {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 9px;
+}
+
 .chooser__heading {
-  font-size: 0.72rem;
-  font-weight: 700;
+  font-size: 0.7rem;
+  font-weight: 800;
   letter-spacing: 0.14em;
   text-transform: uppercase;
   color: var(--ink-faint);
-  margin-bottom: 8px;
+}
+
+.chooser__count {
+  font-size: 0.7rem;
+  font-weight: 600;
+  color: var(--ink-faint);
+  font-variant-numeric: tabular-nums;
 }
 
 .chooser__note {
-  margin-top: 8px;
-  font-size: 0.76rem;
-  line-height: 1.45;
+  margin-top: 9px;
+  padding: 7px 11px;
+  border-radius: var(--r-sm);
+  background: rgba(22, 21, 26, 0.035);
+  font-size: 0.75rem;
+  line-height: 1.4;
   color: var(--ink-soft);
 }
 
@@ -175,13 +306,14 @@
   justify-content: center;
   padding: 12px calc(var(--safe-right) + 16px) calc(var(--safe-bottom) + 16px)
     calc(var(--safe-left) + 16px);
-  border-top: 1px solid var(--paper-3);
-  background: var(--paper);
+  border-top: 1px solid rgba(22, 21, 26, 0.08);
+  background: rgba(251, 247, 242, 0.94);
+  backdrop-filter: blur(10px);
 }
 
 .chooser__actions .btn {
   width: 100%;
-  max-width: 420px;
+  max-width: 440px;
 }
 
 @media (min-width: 900px) {
@@ -190,26 +322,31 @@
   }
 
   .chooser__stage {
-    /* Side by side the row gives it a definite height already. */
     flex: 1 1 auto;
-    align-items: center;
-    padding: 28px;
+    padding: 32px 32px 24px;
+    gap: 16px;
   }
 
   .chooser__stage .strip-preview {
-    width: min(300px, 30vw);
+    width: min(370px, 38vw);
   }
 
   .chooser__side {
-    flex: 0 0 420px;
-    border-left: 1px solid var(--paper-3);
+    flex: 0 0 460px;
+    border-left: 1px solid rgba(22, 21, 26, 0.09);
   }
 
   .chooser__panel {
-    padding: 24px 24px 12px;
+    padding: 24px 24px 16px;
   }
 
   .chooser__actions {
-    padding: 12px 24px calc(var(--safe-bottom) + 20px);
+    padding: 14px 24px calc(var(--safe-bottom) + 20px);
+  }
+}
+
+@media (max-width: 480px) {
+  .studio-steps {
+    display: none;
   }
 }

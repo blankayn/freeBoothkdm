@@ -50,6 +50,18 @@ export interface CapturedPhoto {
 export type StripLayoutId =
   'classic' | 'grid' | 'polaroid' | 'minimal' | 'duo' | 'card' | 'card-solo';
 
+export type TradingCardVariant =
+  | 'classic'
+  | 'midnight'
+  | 'prism'
+  | 'rose'
+  | 'tide'
+  | 'fern'
+  | 'ember'
+  | 'royal';
+
+export type TradingCardStage = 'BASIC' | 'STAGE 1' | 'EX' | 'PROMO';
+
 export type StripSizeId = 'sm' | 'md' | 'lg' | 'xl';
 
 export interface StripSize {
@@ -62,11 +74,40 @@ export interface StripSize {
 }
 
 export type ThemeId =
-  'midnight' | 'paper' | 'blush' | 'butter' | 'mint' | 'sky' | 'violet' | 'lime' | 'custom';
+  | 'midnight'
+  | 'paper'
+  | 'blush'
+  | 'butter'
+  | 'mint'
+  | 'sky'
+  | 'violet'
+  | 'lime'
+  | 'aurora'
+  | 'editorial'
+  | 'retro'
+  | 'matcha'
+  | 'custom';
+
+export type StripThemePattern =
+  | 'none'
+  | 'film'
+  | 'atelier'
+  | 'coquette'
+  | 'gingham'
+  | 'checker'
+  | 'y2k'
+  | 'celestial'
+  | 'riso'
+  | 'aura'
+  | 'editorial'
+  | 'vhs'
+  | 'botanical';
 
 export interface StripTheme {
   id: ThemeId;
   label: string;
+  tagline: string;
+  pattern: StripThemePattern;
   background: string;
   backgroundAlt: string | null;
   accent: string;
@@ -99,6 +140,13 @@ export interface StripLayout {
    * draws it around the photo it was going to draw anyway.
    */
   cellChrome?: 'card';
+  /**
+   * Pure single-object print (e.g. a standalone 5:7 trading card) with no outer
+   * sheet margin or redundant strip footer.
+   */
+  standalone?: boolean;
+  /** Short format badge shown in the layout picker UI (e.g. "4×1", "5:7"). */
+  badge?: string;
 }
 
 export type TextAlign = 'left' | 'center' | 'right';
@@ -134,12 +182,30 @@ export interface StripStyle {
   title: string;
   caption: string;
   accent: string;
+  /** Optional procedural graphic theme drawn onto the strip stock, frames, and margins. */
+  themePattern?: StripThemePattern;
   /**
-   * Card layouts: the attack name printed on every card. Optional because
-   * strips saved before cards existed have no value for it; the renderer and
-   * the control both fall back to DEFAULT_CARD_SKILL.
+   * Card layouts: collector edition palette, foil finish, header identity,
+   * two moves, stats and metadata. Optional because strips saved before cards
+   * existed have no value for them; both renderer and controls supply defaults.
    */
+  cardVariant?: TradingCardVariant;
+  cardHolo?: boolean;
+  cardName?: string;
+  cardStage?: TradingCardStage;
+  cardHp?: number;
   cardSkill?: string;
+  cardSkillCost?: number;
+  cardSkillDamage?: string;
+  cardSkillText?: string;
+  cardMove2Tag?: string;
+  cardMove2Name?: string;
+  cardMove2Damage?: string;
+  cardMove2Text?: string;
+  cardPlace?: string;
+  cardWeakness?: string;
+  cardResistance?: string;
+  cardRetreat?: number;
 }
 
 export interface StripDocument {

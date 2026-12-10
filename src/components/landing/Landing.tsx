@@ -4,7 +4,7 @@ import { Logo, IconSparkle, IconHand, IconSticker, IconLayout, IconDownload } fr
 import { BUILT_IN_STICKERS } from '../../lib/stickers/stickerLibrary';
 import { GESTURE_HINTS } from '../../lib/mediapipe/GestureManager';
 import { STRIP_LAYOUTS } from '../../lib/export/stripLayouts';
-import type { StripLayout } from '../../types/photobooth';
+import type { StripLayout, StripLayoutId } from '../../types/photobooth';
 import { useHeroMotion } from './useHeroMotion';
 
 const Camera3D = lazy(() => import('./Camera3D').then((m) => ({ default: m.Camera3D })));
@@ -17,6 +17,7 @@ const RoomJoin = lazy(() => import('../couple/RoomJoin').then((m) => ({ default:
 
 interface LandingProps {
   onOpen: () => void;
+  onPickLayout: (id: StripLayoutId) => void;
   cameraSupported: boolean;
 }
 
@@ -36,7 +37,7 @@ const ROOM_CODE_SAMPLE = ['W', 'E', 'B', '6', 'K'];
  * numbering is not decoration -- it matches the four shots the booth takes, so
  * the page explains the product by being shaped like its output.
  */
-export function Landing({ onOpen, cameraSupported }: LandingProps) {
+export function Landing({ onOpen, onPickLayout, cameraSupported }: LandingProps) {
   const [howOpen, setHowOpen] = useState(false);
   const [showCouple, setShowCouple] = useState(false);
   const rootRef = useRef<HTMLElement>(null);
@@ -200,13 +201,21 @@ export function Landing({ onOpen, cameraSupported }: LandingProps) {
           <ul className="lp-strips">
             {STRIP_LAYOUTS.map((layout) => (
               <li className="lp-strip" key={layout.id}>
-                <span className="lp-strip__art">
-                  <StripMini layout={layout} />
-                </span>
-                <div>
-                  <h3 className="lp-strip__title">{layout.label}</h3>
-                  <p className="lp-strip__body">{layout.blurb}</p>
-                </div>
+                <button
+                  type="button"
+                  className={`lp-strip__btn${layout.cellChrome === 'card' ? ' lp-strip__btn--card' : ''}`}
+                  disabled={!cameraSupported}
+                  onClick={() => onPickLayout(layout.id)}
+                >
+                  {layout.badge ? <span className="lp-strip__badge">{layout.badge}</span> : null}
+                  <span className="lp-strip__art">
+                    <StripMini layout={layout} />
+                  </span>
+                  <div className="lp-strip__info">
+                    <h3 className="lp-strip__title">{layout.label}</h3>
+                    <p className="lp-strip__body">{layout.blurb}</p>
+                  </div>
+                </button>
               </li>
             ))}
           </ul>
@@ -440,12 +449,72 @@ function StripMini({ layout }: { layout: StripLayout }) {
   const slots = layout.cellSlots ?? 1;
   const light = layout.id === 'polaroid' || layout.id === 'minimal';
 
-  /*
-   * Each layout has its own proportions, so sizing every mini by width leaves
-   * the row ragged -- Grid ends up a third the height of Duo and the labels
-   * stop lining up. Derive the height-to-width ratio from the same numbers the
-   * renderer uses and solve for the width that puts them all on one baseline.
-   */
+  if (layout.id === 'card-solo') {
+    return (
+      <div className="lp-mini-card lp-mini-card--solo" aria-hidden>
+        <div className="lp-mini-card__face">
+          <div className="lp-mini-card__head">
+            <span className="lp-mini-card__stage">BASIC</span>
+            <span className="lp-mini-card__hp">
+              120
+              <i className="lp-mini-card__orb" />
+            </span>
+          </div>
+          <div className="lp-mini-card__art">
+            <span className="lp-mini-card__glint" />
+          </div>
+          <div className="lp-mini-card__info" />
+          <div className="lp-mini-card__moves">
+            <span className="lp-mini-card__row">
+              <i className="lp-mini-card__pip" />
+              <i className="lp-mini-card__bar" />
+              <i className="lp-mini-card__dmg" />
+            </span>
+            <span className="lp-mini-card__row">
+              <i className="lp-mini-card__tag" />
+              <i className="lp-mini-card__bar lp-mini-card__bar--short" />
+            </span>
+          </div>
+          <div className="lp-mini-card__stats">
+            <i />
+            <i />
+            <i />
+          </div>
+          <div className="lp-mini-card__foot">
+            <i className="lp-mini-card__credit" />
+            <i className="lp-mini-card__star" />
+          </div>
+        </div>
+      </div>
+    );
+  }
+
+  if (layout.id === 'card') {
+    return (
+      <div className="lp-mini lp-mini--sheet" data-layout={layout.id} aria-hidden>
+        <div className="lp-mini__grid lp-mini__grid--cards">
+          {[0, 1, 2, 3].map((i) => (
+            <div className="lp-mini-card lp-mini-card--sheet" key={i}>
+              <div className="lp-mini-card__face">
+                <div className="lp-mini-card__head">
+                  <i className="lp-mini-card__bar lp-mini-card__bar--head" />
+                  <i className="lp-mini-card__orb" />
+                </div>
+                <div className="lp-mini-card__art" data-tone={i} />
+                <div className="lp-mini-card__moves" />
+                <div className="lp-mini-card__foot">
+                  <i className="lp-mini-card__credit" />
+                  <i className="lp-mini-card__star" />
+                </div>
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="lp-mini__foot" style={{ ['--foot' as string]: '2' }} />
+      </div>
+    );
+  }
+
   const cellW = 1 / layout.columns;
   const ratio = layout.rows * (cellW / layout.cellAspect + (layout.perCellFooter ?? 0) * cellW);
 
@@ -455,17 +524,21 @@ function StripMini({ layout }: { layout: StripLayout }) {
       data-layout={layout.id}
       style={{
         ['--mini-cols' as string]: String(layout.columns),
-        width: `clamp(34px, calc(${MINI_HEIGHT}px / ${ratio}), 112px)`,
+        width: `clamp(38px, calc(${MINI_HEIGHT}px / ${ratio}), 112px)`,
       }}
       aria-hidden
     >
       <div className="lp-mini__grid">
         {Array.from({ length: count }, (_, i) => (
-          <div className="lp-mini__shot" key={i}>
+          <div
+            className={`lp-mini__shot${layout.id === 'polaroid' ? ' lp-mini__shot--polaroid' : ''}`}
+            key={i}
+          >
             <div className="lp-mini__cell" style={{ aspectRatio: String(layout.cellAspect) }}>
               {Array.from({ length: slots }, (_, s) => (
                 <span className="lp-mini__slot" key={s} data-tone={(i + s) % 4} />
               ))}
+              {slots === 2 ? <span className="lp-mini__seam-dot" /> : null}
             </div>
             {layout.perCellFooter ? <span className="lp-mini__chin" /> : null}
           </div>

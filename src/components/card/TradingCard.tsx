@@ -1,23 +1,22 @@
 import { useRef } from 'react';
+import type { TradingCardVariant } from '../../types/photobooth';
+
+export type { TradingCardVariant };
 
 /** The card trims at 5:7; 880 is the height the spec asks to render at. */
 export const CARD_W = 630;
 export const CARD_H = 880;
 
-/**
- * The card's design. Each is a block of colour tokens in tradingCard.css and
- * nothing else, so adding one means adding a palette, not a code path.
- */
-export type TradingCardVariant = 'classic' | 'midnight' | 'rose' | 'tide' | 'fern' | 'ember';
-
 /** Every design, in the order a picker should offer them. */
 export const TRADING_CARD_VARIANTS: readonly TradingCardVariant[] = [
   'classic',
   'midnight',
+  'prism',
   'rose',
   'tide',
   'fern',
   'ember',
+  'royal',
 ];
 
 export interface TradingCardMove {

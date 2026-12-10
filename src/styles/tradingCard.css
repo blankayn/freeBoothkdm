@@ -226,6 +226,47 @@
   --tc-window-bg: #e6d2c4;
 }
 
+.tcard--prism {
+  --tc-stock-hi: #f4f7fc;
+  --tc-stock: #d0d7e4;
+  --tc-stock-lo: #9ea8bc;
+  --tc-stock-edge: #7a8499;
+  --tc-face: #eef1f7;
+  --tc-sheen: rgb(255 255 255 / 80%);
+  --tc-glow: rgb(116 134 212 / 18%);
+  --tc-weave: rgb(26 29 38 / 3.2%);
+  --tc-face-edge: rgb(26 29 38 / 11%);
+  --tc-plate: rgb(255 255 255 / 45%);
+  --tc-ink: #1a1d26;
+  --tc-ink-soft: #596073;
+  --tc-rule: #c3cad9;
+  --tc-tag: #5b46e8;
+  --tc-token-hi: #ffffff;
+  --tc-token-lo: #7e8ba6;
+  --tc-window-edge: #9da7bc;
+  --tc-window-bg: #dfe4ee;
+}
+
+.tcard--royal {
+  --tc-stock-hi: #cbb0ff;
+  --tc-stock: #9568f5;
+  --tc-stock-lo: #6b3ed4;
+  --tc-stock-edge: #4d26a8;
+  --tc-face: #efeaf9;
+  --tc-glow: rgb(107 62 212 / 16%);
+  --tc-weave: rgb(36 20 66 / 3.2%);
+  --tc-face-edge: rgb(36 20 66 / 11%);
+  --tc-plate: rgb(255 255 255 / 38%);
+  --tc-ink: #241442;
+  --tc-ink-soft: #625086;
+  --tc-rule: #cfc2ea;
+  --tc-tag: #6b3ed4;
+  --tc-token-hi: #f0e6ff;
+  --tc-token-lo: #6b3ed4;
+  --tc-window-edge: #b6a6d4;
+  --tc-window-bg: #dfd6f0;
+}
+
 /* --- Face -------------------------------------------------------------- */
 .tcard__face {
   position: relative;

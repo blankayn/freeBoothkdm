@@ -4,8 +4,9 @@ import type { StickerAsset, StickerLayer } from '../../types/stickers';
 import { usePhotobooth, makeId } from '../../state/photoboothStore';
 import { stickerManager } from '../../lib/stickers/StickerManager';
 import { bringForward, reindex, sendBackward, topZ } from '../../lib/stickers/StickerRenderer';
-import { STRIP_FONTS } from '../../lib/export/stripLayouts';
-import { readableInk } from '../../lib/export/StripRenderer';
+import { LAYOUT_BY_ID, STRIP_FONTS, STRIP_SIZE_BY_ID } from '../../lib/export/stripLayouts';
+import { CARD_PALETTE_BY_ID } from '../../lib/export/cardPalettes';
+import { measureStrip, readableInk } from '../../lib/export/StripRenderer';
 import { haptic, playPop } from '../../lib/utils/feedback';
 import { useDecodedPhotos } from './useDecodedPhotos';
 import { PhotoStripPreview } from './PhotoStripPreview';
@@ -22,19 +23,13 @@ import {
   IconLayout,
   IconPalette,
   IconRetake,
+  IconSparkle,
   IconSticker,
   IconText,
   IconTrash,
 } from '../ui/Icons';
 
 type Tab = 'layout' | 'style' | 'text' | 'stickers';
-
-const TABS: { id: Tab; label: string; icon: JSX.Element }[] = [
-  { id: 'layout', label: 'Layout', icon: <IconLayout size={18} /> },
-  { id: 'style', label: 'Style', icon: <IconPalette size={18} /> },
-  { id: 'text', label: 'Text', icon: <IconText size={18} /> },
-  { id: 'stickers', label: 'Stickers', icon: <IconSticker size={18} /> },
-];
 
 export function PhotoStripEditor({ onExport }: { onExport: () => void }) {
   const photos = usePhotobooth((s) => s.photos);
@@ -50,13 +45,33 @@ export function PhotoStripEditor({ onExport }: { onExport: () => void }) {
   const setStripStickers = usePhotobooth((s) => s.setStripStickers);
   const pushToast = usePhotobooth((s) => s.pushToast);
 
-  const [tab, setTab] = useState<Tab>('layout');
+  const layout = LAYOUT_BY_ID[style.layout];
+  const isCard = layout.cellChrome === 'card';
+  const cardPalette = CARD_PALETTE_BY_ID[style.cardVariant ?? 'classic'] ?? CARD_PALETTE_BY_ID.classic;
+
+  const [tab, setTab] = useState<Tab>(isCard ? 'style' : 'layout');
   const [selection, setSelection] = useState<StripSelection>(null);
   const [stickerSheet, setStickerSheet] = useState(false);
+  const [holoInspect, setHoloInspect] = useState(false);
   const [announcement, setAnnouncement] = useState('');
 
   const { images, ready } = useDecodedPhotos(photos);
   const createdAt = useMemo(() => Date.now(), []);
+
+  const exportMetrics = useMemo(() => {
+    const width = STRIP_SIZE_BY_ID[size]?.width ?? 1200;
+    return measureStrip(style, width);
+  }, [style, size]);
+
+  const tabs: { id: Tab; label: string; icon: JSX.Element }[] = useMemo(
+    () => [
+      { id: 'layout', label: 'Layout', icon: <IconLayout size={17} /> },
+      { id: 'style', label: isCard ? 'Card' : 'Style', icon: <IconPalette size={17} /> },
+      { id: 'text', label: 'Text', icon: <IconText size={17} /> },
+      { id: 'stickers', label: 'Stickers', icon: <IconSticker size={17} /> },
+    ],
+    [isCard],
+  );
 
   const selectedSticker =
     selection?.kind === 'sticker' ? stickers.find((s) => s.id === selection.id) ?? null : null;
@@ -70,13 +85,13 @@ export function PhotoStripEditor({ onExport }: { onExport: () => void }) {
       align: 'center',
       rotation: 0,
       letterSpacing: 0,
-      // Default to whatever will actually be legible on this background.
       color: readableInk(style.background) === '#16151A' ? '#16151A' : '#FBF7F2',
       x: 0.5,
       y: 0.5,
     };
     setStripTexts([...texts, item]);
     setSelection({ kind: 'text', id: item.id });
+    setHoloInspect(false);
     setTab('text');
     playPop(settings.soundEnabled);
     setAnnouncement('Text added');
@@ -109,11 +124,11 @@ export function PhotoStripEditor({ onExport }: { onExport: () => void }) {
         zIndex: topZ(stickers),
         x: 0.5,
         y: 0.5,
-        // Strip stickers read smaller than booth stickers at the same fraction.
         scale: asset.aspect > 1.6 ? 0.34 : 0.2,
       });
       setStripStickers([...stickers, layer]);
       setSelection({ kind: 'sticker', id: layer.id });
+      setHoloInspect(false);
       playPop(settings.soundEnabled);
       haptic(settings.hapticsEnabled, 'tick');
       setAnnouncement(`${asset.name} added to the strip`);
@@ -141,6 +156,9 @@ export function PhotoStripEditor({ onExport }: { onExport: () => void }) {
     setSelection(null);
   }, [selectedSticker, stickers, setStripStickers]);
 
+  const inspecting = isCard && holoInspect;
+  const stageAccent = isCard ? cardPalette.stock : style.accent;
+
   return (
     <div className="editor" id="main">
       <header className="editor__top">
@@ -153,35 +171,73 @@ export function PhotoStripEditor({ onExport }: { onExport: () => void }) {
         >
           <IconRetake size={18} />
         </IconButton>
-        <h1>Your strip</h1>
+
+        <div className="editor__title-group">
+          <h1>{layout.standalone ? 'Your trading card' : 'Your strip'}</h1>
+          <span className="studio-pill">{layout.badge ?? layout.label}</span>
+        </div>
+
         <Button size="sm" onClick={onExport} disabled={!ready}>
-          Done
+          Export
           <IconChevronRight size={16} />
         </Button>
       </header>
 
       <div className="editor__body">
-        <section className="editor__stage" aria-label="Strip preview">
-          <PhotoStripPreview
-            photos={images}
-            style={style}
-            texts={texts}
-            stickers={stickers}
-            createdAt={createdAt}
-            selection={selection}
-            onSelect={setSelection}
-            onStickersChange={setStripStickers}
-            onTextsChange={setStripTexts}
-            onManipulate={() => haptic(settings.hapticsEnabled, 'tick')}
-          />
+        <section
+          className="editor__stage"
+          aria-label={layout.standalone ? 'Trading card preview' : 'Strip preview'}
+          style={{ ['--stage-glow' as string]: stageAccent }}
+        >
+          <div className="editor__stage-bar">
+            <span className="studio-spec">
+              {Math.round(exportMetrics.width)} × {Math.round(exportMetrics.height)} px
+            </span>
+            {isCard ? (
+              <button
+                type="button"
+                className={`stage-toggle ${inspecting ? 'is-active' : ''}`}
+                aria-pressed={inspecting}
+                onClick={() => {
+                  setSelection(null);
+                  setHoloInspect((v) => !v);
+                }}
+              >
+                <IconSparkle size={13} />
+                <span>{inspecting ? 'Inspecting 3D foil' : '3D Foil Preview'}</span>
+              </button>
+            ) : null}
+          </div>
+
+          <div className="editor__stage-canvas">
+            <PhotoStripPreview
+              photos={images}
+              style={style}
+              texts={texts}
+              stickers={stickers}
+              createdAt={createdAt}
+              selection={inspecting ? null : selection}
+              onSelect={setSelection}
+              onStickersChange={setStripStickers}
+              onTextsChange={setStripTexts}
+              onManipulate={() => haptic(settings.hapticsEnabled, 'tick')}
+              interactive={!inspecting}
+              tiltMode={
+                inspecting ? (style.cardHolo !== false ? 'holo' : 'print') : 'flat'
+              }
+            />
+          </div>
+
           <p className="editor__stage-hint">
-            Drag anything on the strip. Tap an empty area to deselect.
+            {inspecting
+              ? 'Move across the card to inspect 3D holographic foil. Switch off to drag stickers or text.'
+              : 'Drag stickers or text directly on the preview. Tap empty space to deselect.'}
           </p>
         </section>
 
         <aside className="editor__panel">
           <div className="editor__tabs" role="tablist" aria-label="Strip options">
-            {TABS.map((entry) => (
+            {tabs.map((entry) => (
               <button
                 key={entry.id}
                 role="tab"
@@ -198,10 +254,12 @@ export function PhotoStripEditor({ onExport }: { onExport: () => void }) {
 
           <div className="editor__panel-body">
             {tab === 'layout' ? (
-              <>
+              <div className="panel">
                 <LayoutControls layout={style.layout} onChange={setStripLayout} />
-                <SizeControls size={size} onChange={setStripSize} />
-              </>
+                <div className="panel__card">
+                  <SizeControls size={size} onChange={setStripSize} />
+                </div>
+              </div>
             ) : null}
 
             {tab === 'style' ? <StyleControls style={style} onChange={setStripStyle} /> : null}
@@ -211,7 +269,10 @@ export function PhotoStripEditor({ onExport }: { onExport: () => void }) {
                 texts={texts}
                 selectedId={selection?.kind === 'text' ? selection.id : null}
                 onAdd={addText}
-                onSelect={(id) => setSelection({ kind: 'text', id })}
+                onSelect={(id) => {
+                  setHoloInspect(false);
+                  setSelection({ kind: 'text', id });
+                }}
                 onChange={patchText}
                 onDelete={deleteText}
               />
@@ -219,7 +280,12 @@ export function PhotoStripEditor({ onExport }: { onExport: () => void }) {
 
             {tab === 'stickers' ? (
               <div className="panel">
-                <Button variant="secondary" full icon={<IconSticker size={17} />} onClick={() => setStickerSheet(true)}>
+                <Button
+                  variant="secondary"
+                  full
+                  icon={<IconSticker size={17} />}
+                  onClick={() => setStickerSheet(true)}
+                >
                   Browse stickers
                 </Button>
 
@@ -249,8 +315,8 @@ export function PhotoStripEditor({ onExport }: { onExport: () => void }) {
                 ) : (
                   <p className="panel__empty">
                     {stickers.length === 0
-                      ? 'Add a sticker, then drag it onto any photo.'
-                      : 'Tap a sticker on the strip to edit it.'}
+                      ? 'Add a sticker, then drag it onto any frame.'
+                      : 'Tap a sticker on the preview to edit it.'}
                   </p>
                 )}
               </div>

@@ -264,9 +264,16 @@ export const usePhotobooth = create<PhotoboothStore>((set, get) => ({
       stripStyle: {
         ...s.stripStyle,
         layout: id,
-        gutter: id === 'minimal' ? 0.018 : id === 'polaroid' ? 0.05 : 0.045,
-        photoRadius: id === 'polaroid' ? 0.008 : s.stripStyle.photoRadius,
-        showLogo: id === 'minimal' ? false : s.stripStyle.showLogo,
+        gutter:
+          id === 'minimal'
+            ? 0.016
+            : id === 'polaroid'
+              ? 0.052
+              : id === 'card'
+                ? 0.038
+                : 0.045,
+        photoRadius: id === 'polaroid' ? 0.008 : id === 'minimal' ? 0.006 : 0.032,
+        showLogo: id === 'minimal' ? false : true,
       },
     })),
 
