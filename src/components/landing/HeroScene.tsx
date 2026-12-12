@@ -10,7 +10,7 @@ import { animate, createTimeline, stagger, utils } from 'animejs';
  * Changing the headline means regenerating it with every new glyph included.
  */
 import heroFontData from '../../assets/fonts/heroSerif.typeface.json';
-import { buildCameraModel, MODEL_BOTTOM } from './cameraModel';
+import { buildCameraModel, MODEL_BOTTOM, SHUTTER_REST_Y, SHUTTER_TRAVEL } from './cameraModel';
 
 /**
  * The landing hero as one three.js scene: a camera resting on a pale ledge in a
@@ -99,8 +99,8 @@ function layoutFor(aspect: number, textW: number, textH: number): Layout {
       textPos: new THREE.Vector3((-textW * s) / 2, top - textH * s, tz),
       textRotY: 0,
       textScale: s,
-      modelPos: new THREE.Vector3(0.35, LEDGE_TOP, mz),
-      modelRotY: -0.55,
+      modelPos: new THREE.Vector3(-0.3, LEDGE_TOP, mz),
+      modelRotY: 0.5,
       modelScale: clamp(Math.min((mvh * 0.3) / MODEL_HEIGHT, (mvh * aspect * 0.42) / 2.4), 0.45, 1),
     };
   }
@@ -122,7 +122,8 @@ function layoutFor(aspect: number, textW: number, textH: number): Layout {
     textRotY: -0.2,
     textScale: s,
     modelPos: new THREE.Vector3(-mvw * 0.27, LEDGE_TOP, mz),
-    modelRotY: -0.75,
+    // Turned toward the headline, so the grip and the lens both face the viewer.
+    modelRotY: 0.62,
     modelScale: clamp((mvh * 0.36) / MODEL_HEIGHT, 0.55, 1.1),
   };
 }
@@ -245,7 +246,8 @@ export function HeroScene({ onReady, onUnavailable }: HeroSceneProps) {
     key.shadow.bias = -0.0006;
     scene.add(key);
 
-    const rim = new THREE.PointLight(0xff3b6b, 9, 12);
+    // Cool white, not brand pink: the camera stays neutral and the colour stays in the headline.
+    const rim = new THREE.PointLight(0xdfe6ff, 10, 12);
     rim.position.set(3.5, 2.6, -3.2);
     scene.add(rim);
 
@@ -457,7 +459,11 @@ export function HeroScene({ onReady, onUnavailable }: HeroSceneProps) {
       .add(motion, { punch: [1.04, 1], duration: 550, ease: 'outElastic(1, 0.45)' }, 90)
       .add(
         model.shutterBtn.position,
-        { y: [0.78, 0.82], duration: 400, ease: 'outElastic(1, 0.5)' },
+        {
+          y: [SHUTTER_REST_Y - SHUTTER_TRAVEL, SHUTTER_REST_Y],
+          duration: 400,
+          ease: 'outElastic(1, 0.5)',
+        },
         60,
       );
 

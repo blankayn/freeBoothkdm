@@ -1,10 +1,12 @@
 import { lazy, Suspense, useRef, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Button, Sheet } from '../ui/Primitives';
 import { Logo, IconSparkle, IconHand, IconSticker, IconLayout, IconDownload } from '../ui/Icons';
 import { GESTURE_HINTS } from '../../lib/mediapipe/GestureManager';
 import { STRIP_LAYOUTS } from '../../lib/export/stripLayouts';
 import type { StripLayout, StripLayoutId } from '../../types/photobooth';
 import { useHeroMotion } from './useHeroMotion';
+import { useSectionMotion } from './useSectionMotion';
 
 /* Lazy: three.js and the scene are the heaviest thing on the page, and the copy must not wait for them. */
 const HeroScene = lazy(() => import('./HeroScene').then((m) => ({ default: m.HeroScene })));
@@ -30,10 +32,10 @@ const COUNT_WORDS = ['No', 'One', 'Two', 'Three', 'Four', 'Five', 'Six', 'Seven'
 const ROOM_CODE_SAMPLE = ['W', 'E', 'B', '6', 'K'];
 
 /**
- * The landing page is built as a photo strip: four numbered frames stacked down
- * a dark page, flanked by the rails you get along the edge of a real strip. The
- * numbering is not decoration -- it matches the four shots the booth takes, so
- * the page explains the product by being shaped like its output.
+ * One dark page, top to bottom: the three.js hero, then three numbered
+ * sections (how it works, the strips, the partner booth) and a close. The
+ * sections are ruled rather than boxed, so the hero's room carries on down
+ * the page instead of giving way to a stack of cards.
  */
 export function Landing({ onOpen, onPickLayout, cameraSupported }: LandingProps) {
   const [howOpen, setHowOpen] = useState(false);
@@ -42,11 +44,10 @@ export function Landing({ onOpen, onPickLayout, cameraSupported }: LandingProps)
   const [sceneFailed, setSceneFailed] = useState(false);
   const rootRef = useRef<HTMLElement>(null);
   const { onSceneReady } = useHeroMotion(rootRef);
+  useSectionMotion(rootRef);
 
   return (
     <main className="landing dark-scope" id="main" ref={rootRef}>
-      <div className="landing__grain" aria-hidden />
-
       {/* ---- hero: one three.js scene, copy in a band beneath it ------------ */}
       <section className="hero3d" aria-labelledby="hero-title" data-hero="section">
         <div className="hero3d__stage">
@@ -129,44 +130,24 @@ export function Landing({ onOpen, onPickLayout, cameraSupported }: LandingProps)
               </p>
             )}
           </div>
-
-          {/* CC BY 4.0 asks for the title, author, licence and a note that it was changed. */}
-          <p className="hero3d__credit" data-hero="sub">
-            Scene adapted from{' '}
-            <a
-              href="https://community.spline.design/file/ed8745f2-9694-4e88-b5d9-0d1630aa63e7"
-              target="_blank"
-              rel="noreferrer"
-            >
-              &ldquo;Impact full heading&rdquo;
-            </a>{' '}
-            by misterhs.002,{' '}
-            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
-              CC BY 4.0
-            </a>
-            . Rebuilt in three.js with our own camera and copy.
-          </p>
         </div>
       </section>
 
-      {/* ---- FRAME 02 — how -------------------------------------------- */}
-      <section className="lp-section" id="how">
-        <div className="lp-head">
-          <div>
-            <FrameTag n={2} />
-            <h2 className="lp-h2">Four steps, in order</h2>
-          </div>
-          <p className="lp-head__note">
-            The strip is chosen first, so the booth can frame every shot to match. What you see is
-            what saves.
-          </p>
-        </div>
+      {/* ---- 01 — how --------------------------------------------------- */}
+      <section className="lp-section" id="how" aria-labelledby="how-title">
+        <SectionHead
+          n={1}
+          label="How it works"
+          id="how-title"
+          title="Four steps, in order"
+          note="The strip is chosen first, so the booth can frame every shot to match. What you see is what saves."
+        />
 
         <ol className="lp-steps">
           {STEPS.map((step, i) => (
-            <li className="lp-cell lp-cell--paper lp-step" key={step.title}>
+            <li className="lp-step" key={step.title} data-reveal="item">
               <div className="lp-step__top">
-                <span className="lp-num">{String(i + 1).padStart(2, '0')}</span>
+                <span className="lp-step__num">{pad(i + 1)}</span>
                 <span className="lp-step__icon" aria-hidden>
                   {step.icon}
                 </span>
@@ -179,71 +160,72 @@ export function Landing({ onOpen, onPickLayout, cameraSupported }: LandingProps)
 
         <button className="lp-more" onClick={() => setHowOpen(true)}>
           Everything the booth does — effects, stickers, hand tracking
+          <span className="lp-more__arrow" aria-hidden>
+            →
+          </span>
         </button>
       </section>
 
-      {/* ---- FRAME 03 — strips ------------------------------------------ */}
-      <section className="lp-section" id="strips">
-        <div className="lp-cell lp-cell--dark">
-          <div className="lp-head">
-            <div>
-              <FrameTag n={3} />
-              <h2 className="lp-h2">
-                {COUNT_WORDS[STRIP_LAYOUTS.length] ?? STRIP_LAYOUTS.length} strips, chosen first
-              </h2>
-            </div>
-            <p className="lp-head__note">
-              Every layout is a real render target, not a filter over the same photo. Colour and
-              size are chosen separately.
-            </p>
-          </div>
+      {/* ---- 02 — strips -------------------------------------------------- */}
+      <section className="lp-section" id="strips" aria-labelledby="strips-title">
+        <SectionHead
+          n={2}
+          label="Strips"
+          id="strips-title"
+          title={`${COUNT_WORDS[STRIP_LAYOUTS.length] ?? STRIP_LAYOUTS.length} strips, chosen first`}
+          note="Every layout is a real render target, not a filter over the same photo. Pick one to open the booth with it."
+        />
 
-          <ul className="lp-strips">
-            {STRIP_LAYOUTS.map((layout) => (
-              <li className="lp-strip" key={layout.id}>
-                <button
-                  type="button"
-                  className={`lp-strip__btn${layout.cellChrome === 'card' ? ' lp-strip__btn--card' : ''}`}
-                  disabled={!cameraSupported}
-                  onClick={() => onPickLayout(layout.id)}
-                >
+        {/* A shelf: every mini stands on one shared line, labels underneath. */}
+        <ul className="lp-shelf">
+          {STRIP_LAYOUTS.map((layout) => (
+            <li className="lp-shelf__item" key={layout.id} data-reveal="item">
+              <button
+                type="button"
+                className="lp-strip"
+                disabled={!cameraSupported}
+                onClick={() => onPickLayout(layout.id)}
+              >
+                <span className="lp-strip__art">
+                  <StripMini layout={layout} />
+                </span>
+                <span className="lp-strip__label">
+                  <span className="lp-strip__title">{layout.label}</span>
                   {layout.badge ? <span className="lp-strip__badge">{layout.badge}</span> : null}
-                  <span className="lp-strip__art">
-                    <StripMini layout={layout} />
-                  </span>
-                  <div className="lp-strip__info">
-                    <h3 className="lp-strip__title">{layout.label}</h3>
-                    <p className="lp-strip__body">{layout.blurb}</p>
-                  </div>
-                </button>
-              </li>
-            ))}
-          </ul>
-        </div>
+                </span>
+                <span className="lp-strip__body">{layout.blurb}</span>
+              </button>
+            </li>
+          ))}
+        </ul>
       </section>
 
-      {/* ---- FRAME 04 — partner ----------------------------------------- */}
-      <section className="lp-section" id="partner">
-        <div className="lp-cell lp-cell--paper lp-partner">
-          <div className="lp-partner__copy">
-            <FrameTag n={4} />
-            <h2 className="lp-h2">
-              Two people,
+      {/* ---- 03 — partner ------------------------------------------------- */}
+      <section className="lp-section" id="partner" aria-labelledby="partner-title">
+        <SectionHead
+          n={3}
+          label="Partner booth"
+          id="partner-title"
+          title={
+            <>
+              Two people, one strip,
               <br />
-              one strip, one shutter
-            </h2>
+              one shutter
+            </>
+          }
+        />
+
+        <div className="lp-partner">
+          <div className="lp-partner__copy" data-reveal="item">
             <p className="lp-partner__lede">
               Share a five-character room code. Both cameras stay local, the countdown is synced,
               and the Duo layout lands each frame split down the middle — your half beside theirs.
             </p>
 
             <div className="lp-partner__row">
-              <span className="lp-code" aria-hidden>
-                {ROOM_CODE_SAMPLE.map((char, i) => (
-                  <span
-                    className={`lp-code__key${i === ROOM_CODE_SAMPLE.length - 1 ? ' is-accent' : ''}`}
-                    key={char}
-                  >
+              <span className="lp-code" aria-hidden data-code>
+                {ROOM_CODE_SAMPLE.map((char) => (
+                  <span className="lp-code__key" key={char}>
                     {char}
                   </span>
                 ))}
@@ -260,48 +242,83 @@ export function Landing({ onOpen, onPickLayout, cameraSupported }: LandingProps)
             <p className="lp-partner__fine">The code is the only thing that travels between you.</p>
           </div>
 
-          <div className="lp-link" aria-hidden>
-            <figure className="lp-link__end">
-              <div className="lp-link__tile lp-link__tile--you">YOU</div>
-              <figcaption>LOCAL</figcaption>
-            </figure>
-            <span className="lp-link__wire">
-              <svg width="34" height="20" viewBox="0 0 34 20" fill="none">
-                <path d="M2 10h30" stroke="currentColor" strokeWidth="1.6" strokeDasharray="4 4" />
-                <circle cx="17" cy="10" r="5" fill="var(--accent)" />
-              </svg>
-              SYNCED
-            </span>
-            <figure className="lp-link__end">
-              <div className="lp-link__tile lp-link__tile--them">THEM</div>
-              <figcaption>REMOTE</figcaption>
-            </figure>
+          {/* Two devices, one wire, and the strip they make together. */}
+          <div className="lp-pair" aria-hidden data-reveal="item">
+            <div className="lp-pair__devices">
+              <figure className="lp-pair__device">
+                <span className="lp-pair__screen lp-pair__screen--you" />
+                <figcaption>You</figcaption>
+              </figure>
+              <span className="lp-pair__wire">
+                <span className="lp-pair__pulse" data-pulse />
+              </span>
+              <figure className="lp-pair__device">
+                <span className="lp-pair__screen lp-pair__screen--them" />
+                <figcaption>Them</figcaption>
+              </figure>
+            </div>
+            <div className="lp-pair__strip">
+              {[0, 1, 2, 3].map((i) => (
+                <span className="lp-pair__frame" key={i}>
+                  <i className="lp-pair__half lp-pair__half--you" />
+                  <i className="lp-pair__half lp-pair__half--them" />
+                </span>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
-      {/* ---- close ------------------------------------------------------- */}
-      <section className="lp-section lp-section--close">
-        <div className="lp-close">
-          <h2 className="lp-close__title">
+      {/* ---- close + footer ----------------------------------------------- */}
+      <section className="lp-close" aria-labelledby="close-title">
+        <div className="lp-close__inner" data-reveal="item">
+          <h2 className="lp-close__title" id="close-title">
             Go make
-            <br />a moment
+            <br />a moment.
           </h2>
-          <Button
-            variant="dark"
-            size="lg"
-            onClick={onOpen}
-            disabled={!cameraSupported}
-            icon={<span className="lp-shutter lp-shutter--light" aria-hidden />}
-          >
-            OPEN THE BOOTH
-          </Button>
+          <div className="lp-close__cta">
+            <Button
+              size="lg"
+              onClick={onOpen}
+              disabled={!cameraSupported}
+              icon={<span className="lp-shutter" aria-hidden />}
+            >
+              OPEN THE BOOTH
+            </Button>
+            <p className="lp-close__fine">No account · No upload · Runs in your browser</p>
+          </div>
         </div>
-        <footer className="lp-foot">
-          <span className="lp-foot__brand">MAKE A MOMENT</span>
-          <span className="lp-foot__fine">No account · No upload · Runs in your browser</span>
-        </footer>
       </section>
+
+      <footer className="lp-foot">
+        <div className="lp-foot__inner">
+          <span className="lp-foot__brand">
+            <Logo size={18} />
+            MAKE A MOMENT
+          </span>
+          <nav className="lp-foot__nav" aria-label="Footer">
+            <a href="#how">How it works</a>
+            <a href="#strips">Strips</a>
+            <a href="#partner">Partner booth</a>
+          </nav>
+          {/* CC BY 4.0 asks for the title, author, licence and a note that it was changed. */}
+          <p className="lp-foot__credit">
+            Hero scene adapted from{' '}
+            <a
+              href="https://community.spline.design/file/ed8745f2-9694-4e88-b5d9-0d1630aa63e7"
+              target="_blank"
+              rel="noreferrer"
+            >
+              &ldquo;Impact full heading&rdquo;
+            </a>{' '}
+            by misterhs.002,{' '}
+            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
+              CC BY 4.0
+            </a>
+            . Rebuilt in three.js with our own camera and copy.
+          </p>
+        </div>
+      </footer>
 
       <Sheet
         open={showCouple}
@@ -411,9 +428,34 @@ export function Landing({ onOpen, onPickLayout, cameraSupported }: LandingProps)
   );
 }
 
-/** The strip-frame counter that runs down the page. */
-function FrameTag({ n }: { n: number }) {
-  return <p className="lp-num lp-num--tag">FRAME {String(n).padStart(2, '0')} / 04</p>;
+const pad = (n: number) => String(n).padStart(2, '0');
+
+/** A section's running head: index and label, the heading, and an optional note. */
+function SectionHead({
+  n,
+  label,
+  id,
+  title,
+  note,
+}: {
+  n: number;
+  label: string;
+  id: string;
+  title: ReactNode;
+  note?: string;
+}) {
+  return (
+    <header className="lp-head" data-reveal="item">
+      <p className="lp-index">
+        <span className="lp-index__n">{pad(n)}</span>
+        {label}
+      </p>
+      <h2 className="lp-h2" id={id}>
+        {title}
+      </h2>
+      {note ? <p className="lp-head__note">{note}</p> : null}
+    </header>
+  );
 }
 
 const STEPS = [
