@@ -65,12 +65,19 @@ export function SettingsSheet({
               }
               onChange={(v) => onChange({ cameraZoom: Math.round(v * 20) / 20 })}
             />
-            <p style={{ fontSize: '0.74rem', color: 'var(--on-dark-soft)', marginTop: 6, lineHeight: 1.4 }}>
-              <strong>0.75</strong> = phone-natural (head + shoulders, 25% blurred bars) — your screenshot at 0.42 was
-              58% bars, so inset looked tiny. <strong>1.0</strong> = tight
-              <em>cover</em> (no bars, face fills). Webcam is 16:9 but strip is 4:5, so 1× already uses all vertical
-              pixels — wide can only shrink + blur, not show more scene. Slide to <strong>0.85–1.0</strong> if still
-              too far.
+            <p
+              style={{
+                fontSize: '0.74rem',
+                color: 'var(--on-dark-soft)',
+                marginTop: 6,
+                lineHeight: 1.4,
+              }}
+            >
+              <strong>0.75</strong> = phone-natural (head + shoulders, 25% blurred bars) — your
+              screenshot at 0.42 was 58% bars, so inset looked tiny. <strong>1.0</strong> = tight
+              <em>cover</em> (no bars, face fills). Webcam is 16:9 but strip is 4:5, so 1× already
+              uses all vertical pixels — wide can only shrink + blur, not show more scene. Slide to{' '}
+              <strong>0.85–1.0</strong> if still too far.
             </p>
           </div>
         </section>
@@ -122,8 +129,9 @@ export function SettingsSheet({
             roughly <strong>{fps} fps</strong>.
           </p>
           <p className="settings__privacy">
-            Camera frames stay on this device. Nothing is uploaded, and photos are only saved when
-            you download them.
+            Camera frames are processed on this device and never stored on a server. In a partner
+            booth they go directly to your partner, encrypted. Photos are only saved when you
+            download them.
           </p>
         </footer>
       </div>

@@ -93,8 +93,9 @@ export function Landing({ onOpen, onPickLayout, cameraSupported }: LandingProps)
               Browser photobooth
             </p>
             <p className="landing__sub" data-hero="sub">
-              Pick your strip, take four shots, save it. On your own or with someone across the room
-              — and nothing ever leaves your browser.
+              Pick your strip, take four shots, save it. On your own, nothing leaves your browser.
+              With someone across the room, your camera goes straight to their device and nowhere
+              else.
             </p>
           </div>
 
@@ -126,7 +127,7 @@ export function Landing({ onOpen, onPickLayout, cameraSupported }: LandingProps)
               </p>
             ) : (
               <p className="landing__note" data-hero="sub">
-                Runs on the browser you already have. Photos stay on this device.
+                Runs on the browser you already have. Nothing is stored on a server.
               </p>
             )}
           </div>
@@ -218,8 +219,9 @@ export function Landing({ onOpen, onPickLayout, cameraSupported }: LandingProps)
         <div className="lp-partner">
           <div className="lp-partner__copy" data-reveal="item">
             <p className="lp-partner__lede">
-              Share a five-character room code. Both cameras stay local, the countdown is synced,
-              and the Duo layout lands each frame split down the middle — your half beside theirs.
+              Share a five-character room code. Video runs directly between your two devices,
+              encrypted, the countdown is synced, and the Duo layout lands each frame split down the
+              middle — your half beside theirs.
             </p>
 
             <div className="lp-partner__row">
@@ -239,7 +241,10 @@ export function Landing({ onOpen, onPickLayout, cameraSupported }: LandingProps)
               </Button>
             </div>
 
-            <p className="lp-partner__fine">The code is the only thing that travels between you.</p>
+            <p className="lp-partner__fine">
+              Our room server only introduces your devices. Your video and photos never pass through
+              it.
+            </p>
           </div>
 
           {/* Two devices, one wire, and the strip they make together. */}
@@ -285,7 +290,7 @@ export function Landing({ onOpen, onPickLayout, cameraSupported }: LandingProps)
             >
               OPEN THE BOOTH
             </Button>
-            <p className="lp-close__fine">No account · No upload · Runs in your browser</p>
+            <p className="lp-close__fine">No account · Nothing stored · Runs in your browser</p>
           </div>
         </div>
       </section>
@@ -420,8 +425,9 @@ export function Landing({ onOpen, onPickLayout, cameraSupported }: LandingProps)
           </li>
         </ol>
         <p className="how__privacy">
-          Camera frames are processed on this device and are never uploaded. Custom stickers stay in
-          your browser&rsquo;s local storage.
+          Camera frames are processed on this device and are never uploaded. In a partner booth,
+          video and photos go directly to your partner&rsquo;s device, encrypted. Custom stickers
+          stay in your browser&rsquo;s local storage.
         </p>
       </Sheet>
     </main>
@@ -466,7 +472,7 @@ const STEPS = [
   },
   {
     title: 'Let the camera in',
-    body: 'One browser prompt, then the preview is live. No sign-up, no upload, no server in the middle.',
+    body: 'One browser prompt, then the preview is live. No sign-up, and nothing is uploaded.',
     icon: <IconSparkle />,
   },
   {
