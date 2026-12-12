@@ -42,6 +42,12 @@ export class BoothSession {
   private callbacks: BoothSessionCallbacks = {};
   private peer: PeerState;
   private disposed = false;
+  /**
+   * False until the first offer is sent (impolite) or received (polite).
+   * Before that, negotiationneeded is left alone: the host opens with one
+   * deliberate offer, so the two sides do not both offer into an empty room.
+   */
+  private negotiating = false;
 
   /** Best offset so far — from the lowest-RTT sample, per the classic NTP trick. */
   private clockOffset = 0;
@@ -84,6 +90,11 @@ export class BoothSession {
         if (!this.disposed) this.callbacks.onPartnerGone?.();
       }
     };
+    // A track added after the first exchange (the joiner's camera usually
+    // resolves after it has answered) needs its own offer, or it never leaves.
+    this.pc.onnegotiationneeded = () => {
+      if (this.negotiating && !this.disposed) void this.makeOffer();
+    };
     this.pc.ontrack = (e) => {
       if (e.streams[0]) this.callbacks.onRemoteStream?.(e.streams[0]);
     };
@@ -109,6 +120,7 @@ export class BoothSession {
         this.peer.ignoreOffer = !this.peer.polite && offerCollision;
         if (this.peer.ignoreOffer) return;
 
+        this.negotiating = true;
         await this.pc.setRemoteDescription({ type: 'offer', sdp: msg.sdp });
         await this.pc.setLocalDescription();
         this.signaling.send({ type: 'answer', sdp: this.pc.localDescription!.sdp! });
@@ -130,6 +142,7 @@ export class BoothSession {
   /** Called by the impolite peer (the joiner waits for offers). */
   async startOffer(): Promise<void> {
     if (this.peer.polite) return;
+    this.negotiating = true;
     await this.makeOffer();
   }
 

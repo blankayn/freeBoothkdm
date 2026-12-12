@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useCouple } from '../../state/coupleStore';
 import { Button } from '../ui/Primitives';
 
@@ -10,6 +10,7 @@ export function RoomJoin({ onDone, onCancel }: { onDone: () => void; onCancel: (
   const host = useCouple((s) => s.host);
   const join = useCouple((s) => s.join);
   const partner = useCouple((s) => s.partner);
+  const error = useCouple((s) => s.error);
   const [code, setCode] = useState('');
   const [mode, setMode] = useState<'choose' | 'host' | 'join'>('choose');
 
@@ -20,9 +21,22 @@ export function RoomJoin({ onDone, onCancel }: { onDone: () => void; onCancel: (
 
   const [hostRoom, setHostRoom] = useState<string | null>(null);
   // Create the room once when the host screen first appears.
+  useEffect(() => {
+    if (mode === 'host' && hostRoom === null) setHostRoom(host());
+  }, [mode, hostRoom, host]);
+
+  // The host walks into the booth on their own once the partner is through.
+  // Once only: onDone is a fresh closure on every parent render.
+  const entered = useRef(false);
+  useEffect(() => {
+    if (entered.current) return;
+    if (mode === 'host' && hostRoom !== null && partner === 'live') {
+      entered.current = true;
+      onDone();
+    }
+  }, [mode, hostRoom, partner, onDone]);
+
   if (mode === 'host' && hostRoom === null) {
-    // Defer to next tick to avoid setState-during-render warnings.
-    queueMicrotask(() => setHostRoom(host()));
     return (
       <div className="room-join">
         <p className="room-join__title">Creating room…</p>
@@ -64,9 +78,13 @@ export function RoomJoin({ onDone, onCancel }: { onDone: () => void; onCancel: (
         {/* Polite, so the partner arriving is announced without cutting off
          * whatever is being read -- this text is the only sign it happened. */}
         <p className="room-join__hint" aria-live="polite">
-          {partner === 'live'
-            ? 'Partner connected — entering the booth…'
-            : 'Waiting for your partner…'}
+          {error
+            ? 'Can’t reach the room server right now, so your partner can’t join. Try again in a moment.'
+            : partner === 'live'
+              ? 'Partner connected — entering the booth…'
+              : partner === 'connecting'
+                ? 'Partner found — connecting…'
+                : 'Waiting for your partner…'}
         </p>
         {partner === 'live' ? (
           <Button onClick={onDone}>Enter the booth</Button>

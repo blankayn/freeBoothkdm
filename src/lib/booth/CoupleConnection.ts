@@ -19,6 +19,8 @@ export interface ConnectionState {
   polite: boolean;
   offset: number;
   rtt: number;
+  /** Why the room could not be reached, for the waiting screen. Null when fine. */
+  error: string | null;
 }
 
 const IDLE_STATE: ConnectionState = {
@@ -27,6 +29,7 @@ const IDLE_STATE: ConnectionState = {
   polite: true,
   offset: 0,
   rtt: 0,
+  error: null,
 };
 
 /**
@@ -41,6 +44,8 @@ export class CoupleConnection {
   private remoteVideo: HTMLVideoElement | null = null;
   private callbacks: ConnectionCallbacks = {};
   private state: ConnectionState = { ...IDLE_STATE };
+  /** Offers and candidates that arrive before this side has paired and built its session. */
+  private pending: SignalMessage[] = [];
 
   get current(): ConnectionState {
     return this.state;
@@ -75,7 +80,10 @@ export class CoupleConnection {
 
     this.signaling.setHandlers({
       onEvent: (e) => this.onSignalingEvent(e, room),
-      onMessage: (msg) => void this.session?.handleSignaling(msg),
+      onMessage: (msg) => {
+        if (this.session) void this.session.handleSignaling(msg);
+        else this.pending.push(msg);
+      },
     });
     this.signaling.connect(supabaseUrl() ?? '', room);
   }
@@ -84,7 +92,11 @@ export class CoupleConnection {
     switch (e.type) {
       case 'joined': {
         const polite = e.polite ?? true;
-        this.patch({ polite });
+        this.patch({ polite, error: null });
+        // Alone in the room, every peer reports itself polite. Building the
+        // session then would bake that in, and a polite host never offers:
+        // both sides wait for the other forever. Wait until there are two.
+        if ((e.peers ?? 1) < 2) break;
         if (!this.session) {
           this.session = new BoothSession({
             polite,
@@ -108,8 +120,13 @@ export class CoupleConnection {
             onCancelFire: () => this.callbacks.onCancelFire?.(),
             onRemoteShot: (slot, blob) => this.callbacks.onRemoteShot?.(slot, blob),
             onGesture: (g, held) => this.callbacks.onPartnerGesture?.(g, held),
+            // The data channel opening is the connection; video may still be on its way.
+            onChannelsReady: () => this.patch({ partner: 'live' }),
           });
           if (polite) this.session.wireIncomingChannels();
+          const early = this.pending;
+          this.pending = [];
+          for (const msg of early) void this.session.handleSignaling(msg);
         }
         break;
       }
@@ -129,7 +146,9 @@ export class CoupleConnection {
         this.patch({ partner: 'waiting' });
         break;
       case 'error':
-        if (this.state.partner !== 'live') this.patch({ partner: 'waiting' });
+        if (this.state.partner !== 'live') {
+          this.patch({ partner: 'waiting', error: e.message ?? 'connection failed' });
+        }
         break;
     }
     this.callbacks.onStateChange?.(this.state);
@@ -188,6 +207,7 @@ export class CoupleConnection {
   leave(): void {
     this.session?.dispose();
     this.session = null;
+    this.pending = [];
     this.signaling.close();
     if (this.remoteVideo) {
       this.remoteVideo.srcObject = null;

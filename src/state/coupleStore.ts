@@ -21,6 +21,7 @@ function ensureConnection(): CoupleConnection {
           polite: state.polite,
           offset: state.offset,
           rtt: state.rtt,
+          error: state.error,
         });
       },
       onSharedFire: (at, slot) => useCouple.setState({ fireAt: at, fireSlot: slot }),
@@ -43,6 +44,8 @@ export interface CoupleStore {
   polite: boolean;
   offset: number;
   rtt: number;
+  /** Set when the room server cannot be reached. */
+  error: string | null;
   fireAt: number | null;
   fireSlot: number;
   partnerShots: Map<number, Blob>;
@@ -62,6 +65,7 @@ export const useCouple = create<CoupleStore>((set) => ({
   polite: true,
   offset: 0,
   rtt: 0,
+  error: null,
   fireAt: null,
   fireSlot: 0,
   partnerShots: new Map(),
