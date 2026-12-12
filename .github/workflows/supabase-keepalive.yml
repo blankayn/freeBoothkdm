@@ -1,0 +1,36 @@
+# Free Supabase projects pause after about a week with no activity, and a paused
+# project takes the partner booth's room server down with it. This calls a tiny
+# read-only database function (public.keepalive, which returns now()) every two
+# days, so the project never goes quiet long enough to pause.
+#
+# Secrets: SUPABASE_URL and SUPABASE_ANON_KEY, the same values as the
+# VITE_SUPABASE_* variables. The anon key is already public in the site bundle.
+name: Supabase keep-alive
+
+on:
+  schedule:
+    - cron: '17 6 */2 * *'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  ping:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - name: Query the database
+        env:
+          SUPABASE_URL: ${{ secrets.SUPABASE_URL }}
+          SUPABASE_ANON_KEY: ${{ secrets.SUPABASE_ANON_KEY }}
+        run: |
+          set -eu
+          status=$(curl -sS -o body.txt -w '%{http_code}' --retry 3 --retry-delay 20 \
+            -X POST "$SUPABASE_URL/rest/v1/rpc/keepalive" \
+            -H "apikey: $SUPABASE_ANON_KEY" \
+            -H "Authorization: Bearer $SUPABASE_ANON_KEY" \
+            -H 'Content-Type: application/json' \
+            -d '{}')
+          echo "HTTP $status: $(cat body.txt)"
+          test "$status" = 200
