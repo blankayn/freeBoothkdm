@@ -1,13 +1,13 @@
 import { lazy, Suspense, useRef, useState } from 'react';
 import { Button, Sheet } from '../ui/Primitives';
 import { Logo, IconSparkle, IconHand, IconSticker, IconLayout, IconDownload } from '../ui/Icons';
-import { BUILT_IN_STICKERS } from '../../lib/stickers/stickerLibrary';
 import { GESTURE_HINTS } from '../../lib/mediapipe/GestureManager';
 import { STRIP_LAYOUTS } from '../../lib/export/stripLayouts';
 import type { StripLayout, StripLayoutId } from '../../types/photobooth';
 import { useHeroMotion } from './useHeroMotion';
 
-const Camera3D = lazy(() => import('./Camera3D').then((m) => ({ default: m.Camera3D })));
+/* Lazy: three.js and the scene are the heaviest thing on the page, and the copy must not wait for them. */
+const HeroScene = lazy(() => import('./HeroScene').then((m) => ({ default: m.HeroScene })));
 /*
  * Lazy on purpose. RoomJoin reaches Supabase Realtime through the couple store,
  * and a static import put the whole realtime client on the landing page's
@@ -20,8 +20,6 @@ interface LandingProps {
   onPickLayout: (id: StripLayoutId) => void;
   cameraSupported: boolean;
 }
-
-const SHOWCASE_STICKERS = ['heart', 'sparkle', 'star5', 'boba'];
 
 /** Target height for every strip mini, so their labels share a baseline. */
 const MINI_HEIGHT = 168;
@@ -40,54 +38,66 @@ const ROOM_CODE_SAMPLE = ['W', 'E', 'B', '6', 'K'];
 export function Landing({ onOpen, onPickLayout, cameraSupported }: LandingProps) {
   const [howOpen, setHowOpen] = useState(false);
   const [showCouple, setShowCouple] = useState(false);
+  /** The 3D headline is the visible one; the DOM h1 only shows if WebGL can't start. */
+  const [sceneFailed, setSceneFailed] = useState(false);
   const rootRef = useRef<HTMLElement>(null);
-  const { onCameraReady } = useHeroMotion(rootRef);
+  const { onSceneReady } = useHeroMotion(rootRef);
 
   return (
     <main className="landing dark-scope" id="main" ref={rootRef}>
       <div className="landing__grain" aria-hidden />
 
-      <header className="landing__bar">
-        <span className="landing__brand">
-          <Logo size={24} />
-          <span>MAKE A MOMENT</span>
-        </span>
-        <nav className="lp-nav" aria-label="Sections">
-          <a href="#how">How it works</a>
-          <a href="#strips">Strips</a>
-          <a href="#partner">Partner booth</a>
-        </nav>
-      </header>
+      {/* ---- hero: one three.js scene, copy in a band beneath it ------------ */}
+      <section className="hero3d" aria-labelledby="hero-title" data-hero="section">
+        <div className="hero3d__stage">
+          {sceneFailed ? null : (
+            <Suspense
+              fallback={<div className="hero3d__scene hero3d__scene--loading" aria-hidden />}
+            >
+              <HeroScene onReady={onSceneReady} onUnavailable={() => setSceneFailed(true)} />
+            </Suspense>
+          )}
 
-      {/* ---- FRAME 01 — hero ------------------------------------------- */}
-      <section className="lp-section lp-section--hero">
-        <span className="lp-rail" aria-hidden>
-          4 shots · no upload · no account ·
-        </span>
-
-        <div className="lp-cell lp-hero">
-          <div className="lp-cell__meta">
-            <FrameTag n={1} />
-            <span className="lp-live">
-              <span className="lp-live__dot" aria-hidden />
-              LIVE
+          <header className="landing__bar hero3d__bar">
+            <span className="landing__brand">
+              <Logo size={24} />
+              <span>MAKE A MOMENT</span>
             </span>
-          </div>
+            <nav className="lp-nav" aria-label="Sections">
+              <a href="#how">How it works</a>
+              <a href="#strips">Strips</a>
+              <a href="#partner">Partner booth</a>
+            </nav>
+          </header>
 
-          <div className="lp-hero__copy">
+          <h1
+            id="hero-title"
+            className={sceneFailed ? 'hero3d__title' : 'sr-only'}
+            data-hero="title"
+          >
+            Make a <span className="lp-title-accent">moment</span>
+          </h1>
+
+          {sceneFailed ? null : (
+            <span className="hero3d__hint" data-hero="hint" aria-hidden>
+              <span className="hero3d__hint-dot" /> Drag the camera · click to flash
+            </span>
+          )}
+        </div>
+
+        <div className="hero3d__band">
+          <div className="hero3d__lede">
             <p className="landing__eyebrow" data-hero="eyebrow">
               <span className="landing__dot" aria-hidden />
               Browser photobooth
             </p>
-            <h1 className="landing__title" data-hero="title">
-              MAKE A<br />
-              <span className="lp-title-accent">MOMENT</span>
-            </h1>
             <p className="landing__sub" data-hero="sub">
               Pick your strip, take four shots, save it. On your own or with someone across the room
               — and nothing ever leaves your browser.
             </p>
+          </div>
 
+          <div className="hero3d__actions">
             <div className="landing__cta">
               <Button
                 size="lg"
@@ -114,39 +124,29 @@ export function Landing({ onOpen, onPickLayout, cameraSupported }: LandingProps)
                 HTTPS.
               </p>
             ) : (
-              <p className="landing__note">
+              <p className="landing__note" data-hero="sub">
                 Runs on the browser you already have. Photos stay on this device.
               </p>
             )}
           </div>
 
-          <div className="lp-hero__visual">
-            <div className="landing__camera" data-hero="stage" aria-hidden>
-              <Suspense
-                fallback={
-                  <div className="camera3d camera3d--loading" aria-hidden>
-                    <div className="camera3d__spinner" />
-                  </div>
-                }
-              >
-                <Camera3D onReady={onCameraReady} />
-              </Suspense>
-            </div>
-
-            <div className="lp-hero__aside">
-              <StripShowcase />
-              <span className="lp-hand" aria-hidden>
-                four shots,
-                <br />
-                then it&rsquo;s yours
-              </span>
-            </div>
-          </div>
+          {/* CC BY 4.0 asks for the title, author, licence and a note that it was changed. */}
+          <p className="hero3d__credit" data-hero="sub">
+            Scene adapted from{' '}
+            <a
+              href="https://community.spline.design/file/ed8745f2-9694-4e88-b5d9-0d1630aa63e7"
+              target="_blank"
+              rel="noreferrer"
+            >
+              &ldquo;Impact full heading&rdquo;
+            </a>{' '}
+            by misterhs.002,{' '}
+            <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">
+              CC BY 4.0
+            </a>
+            . Rebuilt in three.js with our own camera and copy.
+          </p>
         </div>
-
-        <span className="lp-rail" aria-hidden>
-          make a moment · browser photobooth ·
-        </span>
       </section>
 
       {/* ---- FRAME 02 — how -------------------------------------------- */}
@@ -545,57 +545,6 @@ function StripMini({ layout }: { layout: StripLayout }) {
         ))}
       </div>
       <div className="lp-mini__foot" style={{ ['--foot' as string]: String(layout.footerScale) }} />
-    </div>
-  );
-}
-
-/**
- * An illustrative strip, not a fake photo. The frames are abstract gradients so
- * nothing here pretends to be a real person's picture.
- */
-function StripShowcase() {
-  const frames = [
-    { from: '#FFB6C8', to: '#FF6B8A', tilt: '-1.2deg' },
-    { from: '#B8E4FF', to: '#5AA8FF', tilt: '0.8deg' },
-    { from: '#FFE59E', to: '#FFB13D', tilt: '-0.6deg' },
-    { from: '#D9C6FF', to: '#8B5CF6', tilt: '1deg' },
-  ];
-
-  return (
-    <div className="showcase" data-hero="showcase" aria-hidden>
-      <div className="showcase__strip">
-        {frames.map((frame, i) => (
-          <div
-            key={i}
-            className="showcase__frame"
-            data-hero="frame"
-            style={{
-              background: `linear-gradient(155deg, ${frame.from}, ${frame.to})`,
-              ['--tilt' as string]: frame.tilt,
-            }}
-          >
-            <span className="showcase__face" />
-          </div>
-        ))}
-        <div className="showcase__footer">
-          <Logo size={18} />
-          <span>MAKE A MOMENT</span>
-        </div>
-      </div>
-
-      {SHOWCASE_STICKERS.map((id, i) => {
-        const asset = BUILT_IN_STICKERS.find((s) => s.id === id);
-        if (!asset) return null;
-        return (
-          <img
-            key={id}
-            src={asset.src}
-            alt=""
-            className={`showcase__sticker showcase__sticker--${i + 1}`}
-            data-hero="sticker"
-          />
-        );
-      })}
     </div>
   );
 }

@@ -88,6 +88,153 @@
   color: var(--on-dark);
 }
 
+/* --- hero: a three.js stage with the copy in a band beneath it ------------ */
+
+.hero3d {
+  position: relative;
+  z-index: 1;
+  margin-bottom: clamp(34px, 5vw, 56px);
+}
+
+/* Same black the scene clears to, so the stage reads as one room while it loads. */
+.hero3d__stage {
+  position: relative;
+  height: clamp(460px, 72svh, 780px);
+  background: #050407;
+  overflow: hidden;
+}
+
+.hero3d__scene {
+  position: absolute;
+  inset: 0;
+}
+
+.hero3d__canvas {
+  display: block;
+  width: 100%;
+  height: 100%;
+  outline: none;
+}
+
+/* The bar floats over the scene; only its links take the pointer, so drags reach the canvas. */
+.hero3d__bar {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.hero3d__bar > * {
+  pointer-events: auto;
+}
+
+/* Only shown when WebGL is unavailable; otherwise the h1 is screen-reader only. */
+.hero3d__title {
+  position: absolute;
+  left: var(--lp-gut);
+  bottom: clamp(28px, 6vw, 64px);
+  margin: 0;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-size: clamp(3rem, 9vw, 7rem);
+  line-height: 0.88;
+  letter-spacing: -0.035em;
+  color: var(--on-dark);
+}
+
+.hero3d__hint {
+  position: absolute;
+  right: var(--lp-gut);
+  bottom: 18px;
+  z-index: 2;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  padding: 7px 12px;
+  border-radius: 999px;
+  background: rgba(5, 4, 7, 0.6);
+  border: 1px solid var(--lp-line-2);
+  color: var(--on-dark-soft);
+  font-size: 0.64rem;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  pointer-events: none;
+  white-space: nowrap;
+}
+
+.hero3d__hint-dot {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: var(--accent);
+  animation: pulse-dot 2s var(--ease) infinite;
+}
+
+.hero3d__band {
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: clamp(26px, 3.5vw, 44px) var(--lp-gut) 0;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 22px 56px;
+}
+
+.hero3d__lede {
+  flex: 1 1 420px;
+  min-width: 0;
+}
+
+.hero3d__lede .landing__eyebrow {
+  margin-bottom: 14px;
+}
+
+.hero3d__lede .landing__sub {
+  margin-top: 0;
+  max-width: 46ch;
+}
+
+.hero3d__actions {
+  flex: 0 1 auto;
+}
+
+.hero3d__actions .landing__cta {
+  margin-top: 0;
+}
+
+.hero3d__actions .landing__note,
+.hero3d__actions .landing__warning {
+  margin-top: 14px;
+}
+
+.hero3d__credit {
+  flex: 1 1 100%;
+  margin: 0;
+  padding-top: 16px;
+  border-top: 1px solid var(--lp-line);
+  font-size: 0.72rem;
+  line-height: 1.5;
+  color: #8d879a;
+}
+
+.hero3d__credit a {
+  color: var(--on-dark-soft);
+  text-underline-offset: 2px;
+}
+
+@media (max-width: 760px) {
+  .hero3d__stage {
+    height: clamp(420px, 64svh, 580px);
+  }
+  .hero3d__hint {
+    right: 50%;
+    transform: translateX(50%);
+  }
+}
+
 /* --- strip furniture ------------------------------------------------------ */
 
 .lp-section {
@@ -97,28 +244,6 @@
   margin: 0 auto;
   padding: 0 var(--lp-gut) clamp(34px, 5vw, 56px);
   scroll-margin-top: 20px;
-}
-
-.lp-section--hero {
-  display: flex;
-  gap: 14px;
-  padding-top: 6px;
-}
-
-/* The printed margin of a strip, set on its side. */
-.lp-rail {
-  writing-mode: vertical-rl;
-  text-orientation: mixed;
-  font-size: 0.56rem;
-  font-weight: 600;
-  letter-spacing: 0.5em;
-  line-height: 1;
-  color: #4a4653;
-  text-transform: uppercase;
-  white-space: nowrap;
-  padding-top: 60px;
-  flex: 0 0 auto;
-  user-select: none;
 }
 
 .lp-cell {
@@ -139,18 +264,6 @@
   border-color: transparent;
 }
 
-.lp-cell__meta {
-  position: absolute;
-  top: 18px;
-  left: clamp(26px, 4vw, 54px);
-  right: clamp(26px, 4vw, 54px);
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  flex-wrap: wrap;
-}
-
 .lp-num {
   font-size: 0.68rem;
   font-weight: 600;
@@ -164,24 +277,6 @@
 
 .lp-cell--paper .lp-num {
   color: var(--ink-soft);
-}
-
-.lp-live {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  font-size: 0.6rem;
-  font-weight: 700;
-  letter-spacing: 0.3em;
-  color: var(--accent);
-}
-
-.lp-live__dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--accent);
-  animation: pulse-dot 2.4s var(--ease) infinite;
 }
 
 .lp-h2 {
@@ -206,51 +301,6 @@
   line-height: 1.5;
   color: var(--on-dark-soft);
   max-width: 36ch;
-}
-
-/* --- hero ----------------------------------------------------------------- */
-
-.lp-hero {
-  flex: 999 1 auto;
-  min-width: 0;
-  padding-top: clamp(44px, 5vw, 62px);
-  display: flex;
-  flex-wrap: wrap;
-  gap: clamp(26px, 4vw, 54px);
-  align-items: center;
-}
-
-.lp-hero__copy {
-  flex: 999 1 400px;
-  min-width: 0;
-}
-
-.lp-hero__visual {
-  flex: 1 1 430px;
-  min-width: 0;
-  display: flex;
-  align-items: flex-end;
-  justify-content: center;
-  gap: 12px;
-}
-
-.lp-hero__aside {
-  flex: 0 0 auto;
-  align-self: flex-end;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 10px;
-  padding-bottom: 6px;
-}
-
-.lp-hand {
-  font-family: var(--font-hand);
-  font-weight: 600;
-  font-size: 1.05rem;
-  line-height: 1.2;
-  color: var(--butter);
-  text-align: center;
 }
 
 /* The shutter ring inside the primary button. */
@@ -293,27 +343,6 @@
   100% {
     box-shadow: 0 0 0 0 rgba(255, 59, 107, 0);
   }
-}
-
-.landing__title {
-  font-family: var(--font-display);
-  font-weight: 800;
-  font-size: clamp(2.9rem, 7.4vw, 6rem);
-  line-height: 0.86;
-  letter-spacing: -0.035em;
-  color: var(--on-dark);
-}
-
-/* splitText wraps each glyph; it needs a block box to slide inside its clip. */
-.hero-char {
-  display: inline-block;
-  will-change: transform, opacity;
-}
-
-/* Keeps the headline breaking between words, never inside one. */
-.hero-word {
-  display: inline-block;
-  white-space: nowrap;
 }
 
 /* "MOMENT" carries the accent. Works split or unsplit — colour inherits. */
@@ -372,190 +401,6 @@
 .landing__warning {
   color: #ff7e9c;
   font-weight: 600;
-}
-
-/* --- 3D camera (transparent — blends into the page) ----------------------- */
-
-.landing__camera {
-  position: relative;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: auto;
-  height: 320px;
-  flex: 1 1 250px;
-  min-width: 0;
-  pointer-events: auto;
-  overflow: visible;
-}
-
-.camera3d {
-  position: relative;
-  width: 100%;
-  height: 100%;
-  background: transparent;
-  border: none;
-  box-shadow: none;
-  border-radius: 0;
-  overflow: visible;
-  cursor: grab;
-  transform: translateZ(0);
-}
-
-.camera3d:active {
-  cursor: grabbing;
-}
-
-.camera3d__canvas {
-  display: block;
-  width: 100%;
-  height: 100%;
-  outline: none;
-}
-
-.camera3d__hint {
-  position: absolute;
-  left: 50%;
-  bottom: 6px;
-  transform: translateX(-50%);
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  padding: 6px 12px;
-  border-radius: 999px;
-  background: rgba(255, 255, 255, 0.07);
-  border: 1px solid var(--lp-line-2);
-  color: var(--on-dark-soft);
-  font-size: 0.62rem;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-  backdrop-filter: blur(8px);
-  pointer-events: none;
-  white-space: nowrap;
-}
-
-.camera3d__hint-dot {
-  width: 6px;
-  height: 6px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 0 0 rgba(255, 59, 107, 0.5);
-  animation: pulse-dot 2s var(--ease) infinite;
-}
-
-.camera3d--loading {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: transparent;
-}
-
-.camera3d__spinner {
-  width: 28px;
-  height: 28px;
-  border: 2.5px solid rgba(255, 255, 255, 0.12);
-  border-top-color: var(--accent);
-  border-radius: 50%;
-  animation: spin 0.7s linear infinite;
-}
-
-/* --- hero showcase strip -------------------------------------------------- */
-
-.showcase {
-  position: relative;
-  transform: rotate(-2.5deg);
-}
-
-.showcase__strip {
-  width: clamp(70px, 6.6vw, 88px);
-  background: var(--lp-deep);
-  border-radius: 7px;
-  padding: 6px 6px 3px;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
-}
-
-.showcase__frame {
-  position: relative;
-  aspect-ratio: 4 / 5;
-  border-radius: 4px;
-  overflow: hidden;
-}
-
-/* An abstract silhouette — suggestive of a portrait without faking one. */
-.showcase__face {
-  position: absolute;
-  left: 50%;
-  bottom: -18%;
-  width: 62%;
-  aspect-ratio: 1;
-  transform: translateX(-50%);
-  border-radius: 50% 50% 42% 42%;
-  background: rgba(255, 255, 255, 0.32);
-}
-
-.showcase__face::before {
-  content: '';
-  position: absolute;
-  left: 50%;
-  top: -46%;
-  width: 62%;
-  aspect-ratio: 1;
-  transform: translateX(-50%);
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.4);
-}
-
-.showcase__footer {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 5px;
-  padding: 6px 0 4px;
-  color: var(--paper);
-  font-family: var(--font-display);
-  font-size: 0.4rem;
-  font-weight: 800;
-  letter-spacing: 0.14em;
-}
-
-.showcase__footer svg {
-  width: 12px;
-  height: 12px;
-}
-
-.showcase__sticker {
-  position: absolute;
-  width: 38px;
-  filter: drop-shadow(0 6px 12px rgba(0, 0, 0, 0.5));
-}
-
-.showcase__sticker--1 {
-  top: -18px;
-  right: -20px;
-  width: 44px;
-  rotate: 14deg;
-}
-.showcase__sticker--2 {
-  bottom: 52px;
-  left: -24px;
-  width: 36px;
-  rotate: -12deg;
-}
-.showcase__sticker--3 {
-  top: 42%;
-  right: -22px;
-  width: 32px;
-  rotate: 9deg;
-}
-.showcase__sticker--4 {
-  bottom: -14px;
-  left: -14px;
-  width: 36px;
-  rotate: -8deg;
 }
 
 /* --- frame 02: steps ------------------------------------------------------ */
@@ -660,8 +505,8 @@
   position: relative;
   flex: 1;
   min-width: 0;
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.01)),
-    var(--surface);
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.03), rgba(255, 255, 255, 0.01)), var(--surface);
   border: 1px solid var(--lp-line-2);
   border-radius: 12px;
   padding: 20px 16px 18px;
@@ -685,8 +530,7 @@
 
 .lp-strip__btn--card {
   background:
-    radial-gradient(circle at 50% 24%, rgba(244, 208, 63, 0.12), transparent 65%),
-    var(--surface);
+    radial-gradient(circle at 50% 24%, rgba(244, 208, 63, 0.12), transparent 65%), var(--surface);
   border-color: rgba(244, 208, 63, 0.24);
 }
 
@@ -1250,42 +1094,7 @@
   text-transform: uppercase;
 }
 
-/* --- responsive ----------------------------------------------------------- */
-
-@media (max-width: 1100px) {
-  .lp-rail {
-    display: none;
-  }
-}
-
 @media (max-width: 760px) {
-  .lp-hero__visual {
-    flex-wrap: wrap;
-    justify-content: center;
-    align-items: center;
-  }
-  .landing__camera {
-    width: min(340px, 94vw);
-    height: 250px;
-    flex: 1 1 100%;
-  }
-  .lp-hero__aside {
-    align-self: center;
-    flex-direction: row;
-    align-items: center;
-    gap: 18px;
-    padding-bottom: 0;
-  }
-  .lp-hand {
-    text-align: left;
-  }
-  .lp-cell__meta {
-    position: static;
-    margin-bottom: 18px;
-  }
-  .lp-hero {
-    padding-top: clamp(22px, 5vw, 32px);
-  }
   .lp-close {
     padding-bottom: 34px;
   }
@@ -1298,8 +1107,7 @@
  */
 @media (prefers-reduced-motion: reduce) {
   .landing__dot,
-  .lp-live__dot,
-  .camera3d__hint-dot {
+  .hero3d__hint-dot {
     animation: none;
   }
 }

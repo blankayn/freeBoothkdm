@@ -1,30 +1,30 @@
 import { useCallback, useLayoutEffect, useRef } from 'react';
 import type { RefObject } from 'react';
 import gsap from 'gsap';
-import { animate, splitText, stagger, utils } from 'animejs';
-import type { Camera3DApi } from './Camera3D';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
+import type { HeroSceneApi } from './HeroScene';
+
+gsap.registerPlugin(ScrollTrigger);
 
 /**
- * The hero's motion, split across three libraries by what each is actually best at.
+ * The hero's page-side motion. Work is split by what each library is best at:
  *
- * - **three.js** builds the camera model and owns its render loop (see Camera3D).
- * - **GSAP** is the conductor: one master timeline sequences the copy reveal and
- *   the showcase, and it drives the pointer parallax. Timelines are used over
- *   setTimeout chains so an interrupted animation rewinds cleanly instead of
- *   leaving a half-applied transform behind.
- * - **anime.js** handles the two things it does better than GSAP here: splitting
- *   the headline into characters (`splitText`) for a per-glyph reveal, and the
- *   ambient loops on the showcase, which read better with anime's stagger.
+ * - **three.js** renders the scene (HeroScene).
+ * - **anime.js** animates inside it: the letter rises and hover hops, the
+ *   camera dropping onto the ledge, the shutter, the light sweeping the chrome.
+ * - **GSAP** (this hook) conducts the DOM: one timeline brings the copy in under
+ *   the scene's entrance, ScrollTrigger scrubs the scene as the hero leaves, and
+ *   pointer positions are handed to the scene, which damps them in its own loop.
  *
- * Nothing is hidden in CSS. Every start state is set here with `gsap.set`, so a
- * visitor with JS disabled or a failed chunk still gets the full hero, and a
- * visitor who asked for reduced motion gets it without any of the movement.
+ * Nothing is hidden in CSS. Start states are set here with `gsap.set`, so a
+ * visitor with JS off or a failed chunk still gets the whole hero, and a visitor
+ * who asked for reduced motion gets it without the movement.
  */
 export function useHeroMotion(rootRef: RefObject<HTMLElement | null>) {
-  const cameraApi = useRef<Camera3DApi | null>(null);
+  const sceneApi = useRef<HeroSceneApi | null>(null);
 
-  const onCameraReady = useCallback((api: Camera3DApi) => {
-    cameraApi.current = api;
+  const onSceneReady = useCallback((api: HeroSceneApi) => {
+    sceneApi.current = api;
   }, []);
 
   useLayoutEffect(() => {
@@ -35,114 +35,54 @@ export function useHeroMotion(rootRef: RefObject<HTMLElement | null>) {
       typeof window.matchMedia === 'function' &&
       window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
-    // Split first: the chars have to exist before the timeline can stagger them.
-    const title = root.querySelector<HTMLElement>('[data-hero="title"]');
-    /*
-     * `wrap: 'clip'` gives each glyph its own overflow box so the characters
-     * slide up from behind the baseline rather than just fading in.
-     *
-     * Words are split too, and that is load-bearing: inline-block characters are
-     * individually breakable, so without a word wrapper the browser happily
-     * splits the headline mid-word ("MOME / NT") at narrow widths.
-     */
-    const splitter =
-      title && !prefersReduced
-        ? splitText(title, {
-            words: { class: 'hero-word' },
-            chars: { class: 'hero-char', wrap: 'clip' },
-          })
-        : null;
-    const chars = (splitter?.chars ?? []) as HTMLElement[];
-
-    const ambient: { pause: () => void }[] = [];
-
     const ctx = gsap.context(() => {
       const q = gsap.utils.selector(root);
+      const section = q('[data-hero="section"]')[0];
+      const bar = q('.hero3d__bar');
       const eyebrow = q('[data-hero="eyebrow"]');
       const sub = q('[data-hero="sub"]');
       const actions = q('[data-hero="action"]');
-      const showcase = q('[data-hero="showcase"]');
-      const stage = q('[data-hero="stage"]');
+      const hint = q('[data-hero="hint"]');
 
       if (prefersReduced) {
-        // Arrive, don't animate. Still clear any inline state from a prior run.
-        gsap.set([eyebrow, sub, actions, showcase, stage], { clearProps: 'all' });
+        gsap.set([bar, eyebrow, sub, actions, hint], { clearProps: 'all' });
         return;
       }
 
-      gsap.set([eyebrow, sub], { opacity: 0, y: 18 });
-      gsap.set(actions, { opacity: 0, y: 14 });
-      gsap.set(showcase, { opacity: 0, y: 40, rotate: -8, scale: 0.92 });
-      if (chars.length) utils.set(chars, { opacity: 0, y: '110%', rotateZ: 6 });
+      gsap.set(bar, { opacity: 0, y: -12 });
+      gsap.set([eyebrow, sub], { opacity: 0, y: 16 });
+      gsap.set(actions, { opacity: 0, y: 12 });
+      gsap.set(hint, { opacity: 0 });
 
-      const tl = gsap.timeline({ defaults: { ease: 'power3.out' } });
+      // Timed against the scene's entrance: letters start rising ~0.25s in and
+      // the camera lands with its flash at ~1.9s.
+      gsap
+        .timeline({ defaults: { ease: 'power3.out' } })
+        .to(bar, { opacity: 1, y: 0, duration: 0.6 }, 0.2)
+        .to(eyebrow, { opacity: 1, y: 0, duration: 0.5 }, 0.9)
+        .to(sub, { opacity: 1, y: 0, duration: 0.6, stagger: 0.08 }, 1.0)
+        .to(actions, { opacity: 1, y: 0, duration: 0.5, stagger: 0.08 }, 1.2)
+        .to(hint, { opacity: 1, duration: 0.6 }, 2.2);
 
-      tl.to(eyebrow, { opacity: 1, y: 0, duration: 0.5 }, 0.15)
-        // Hand the headline to anime: per-character, rolling out from the left.
-        .add(() => {
-          if (!chars.length) return;
-          animate(chars, {
-            opacity: [0, 1],
-            y: ['110%', '0%'],
-            rotateZ: [6, 0],
-            duration: 900,
-            delay: stagger(26, { from: 'first' }),
-            ease: 'out(3)',
-          });
-        }, 0.3)
-        .to(sub, { opacity: 1, y: 0, duration: 0.6 }, 0.75)
-        .to(actions, { opacity: 1, y: 0, duration: 0.5, stagger: 0.08 }, 0.9)
-        .to(
-          showcase,
-          { opacity: 1, y: 0, rotate: -2.5, scale: 1, duration: 1, ease: 'back.out(1.3)' },
-          0.85,
-        )
-        // Punctuate: the 3D camera fires its shutter as the strip lands.
-        .add(() => cameraApi.current?.flash(), 1.5);
-
-      // --- ambient loops, anime.js ------------------------------------------
-      const frames = root.querySelectorAll<HTMLElement>('[data-hero="frame"]');
-      if (frames.length) {
-        ambient.push(
-          animate(frames, {
-            translateY: [0, -5, 0],
-            rotateZ: [0, 0.5, 0],
-            duration: 5200,
-            delay: stagger(340),
-            ease: 'inOutSine',
-            loop: true,
-          }),
-        );
+      // Scroll: as the hero leaves, the scene pushes in and the headline lifts away.
+      if (section) {
+        ScrollTrigger.create({
+          trigger: section,
+          start: 'top top',
+          end: 'bottom top',
+          scrub: 0.6,
+          onUpdate: (self) => sceneApi.current?.scroll(self.progress),
+        });
       }
 
-      const stickers = root.querySelectorAll<HTMLElement>('[data-hero="sticker"]');
-      if (stickers.length) {
-        ambient.push(
-          animate(stickers, {
-            translateY: [0, -11, 0],
-            rotateZ: [0, 4.5, 0],
-            duration: 4600,
-            delay: stagger(420),
-            ease: 'inOutQuad',
-            loop: true,
-          }),
-        );
-      }
-
-      // --- pointer parallax --------------------------------------------------
-      const parallaxX = gsap.quickTo(stage, 'x', { duration: 0.8, ease: 'power3.out' });
-      const parallaxY = gsap.quickTo(stage, 'y', { duration: 0.8, ease: 'power3.out' });
-
-      const onPointerMove = (event: PointerEvent) => {
-        const nx = (event.clientX / window.innerWidth) * 2 - 1;
-        const ny = (event.clientY / window.innerHeight) * 2 - 1;
-        parallaxX(nx * 14);
-        parallaxY(ny * 10);
-        cameraApi.current?.look(nx, ny);
-      };
-
-      // Pointer parallax is a mouse affordance; a touch drag already spins the model.
+      // Pointer parallax is a mouse affordance; on touch, a drag already turns the camera.
       const fine = window.matchMedia('(pointer: fine)').matches;
+      const onPointerMove = (event: PointerEvent) => {
+        sceneApi.current?.look(
+          (event.clientX / window.innerWidth) * 2 - 1,
+          (event.clientY / window.innerHeight) * 2 - 1,
+        );
+      };
       if (fine) window.addEventListener('pointermove', onPointerMove, { passive: true });
 
       return () => {
@@ -150,12 +90,8 @@ export function useHeroMotion(rootRef: RefObject<HTMLElement | null>) {
       };
     }, root);
 
-    return () => {
-      for (const loop of ambient) loop.pause();
-      ctx.revert();
-      splitter?.revert();
-    };
+    return () => ctx.revert();
   }, [rootRef]);
 
-  return { onCameraReady };
+  return { onSceneReady };
 }
